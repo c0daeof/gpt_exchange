@@ -1,0 +1,4 @@
+ecosystem/build/
+ecosystem/dist/
+imgui.ini
+.opencode/node_modules/
