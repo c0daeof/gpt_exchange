@@ -13,6 +13,7 @@ constexpr int VIEW_TRAIL_LEN = 50;
 constexpr int VIEW_SEL_TRAIL_LEN = 50;
 constexpr int VIEW_PANEL_HIST = 10;
 constexpr int VIEW_VISITED = 16;
+constexpr int VIEW_PLANTS = 40;
 
 constexpr uint8_t ACT_MOVED = 1 << 0;
 constexpr uint8_t ACT_BLOCKED = 1 << 1;
@@ -29,6 +30,15 @@ struct RenderOrg {
     float hue;
 };
 
+struct RenderPlant {
+    float cx;
+    float cy;
+    float radius;
+    float max_radius;
+    uint8_t state;
+    bool active;
+};
+
 struct RenderView {
     uint8_t food[VIEW_GRID_W * VIEW_GRID_H];
     uint8_t walls[VIEW_GRID_W * VIEW_GRID_H];
@@ -36,6 +46,11 @@ struct RenderView {
     int food_count;
     int food_total;
     float wall_pct;
+    RenderPlant plants[VIEW_PLANTS];
+    int plant_seedlings;
+    int plant_growing;
+    int plant_mature;
+    int plant_depleted;
     int best_idx;
     int alive_count;
     RenderOrg orgs[VIEW_POP];

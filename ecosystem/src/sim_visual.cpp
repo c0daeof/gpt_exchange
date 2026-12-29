@@ -165,6 +165,7 @@ void sim_init(uint32_t seed) {
 
 void sim_advance_tick() {
     g_sim.world.tick++;
+    world_update_plants(g_sim.world);
 
     int births = 0;
     int deaths = 0;
@@ -301,6 +302,28 @@ const RenderView& render_view() {
     v.food_total = food_total;
     v.wall_pct = 100.0f * static_cast<float>(wall_count) /
                  static_cast<float>(VIEW_GRID_W * VIEW_GRID_H);
+    {
+        int ps = 0, pg = 0, pm = 0, pd = 0;
+        for (int i = 0; i < VIEW_PLANTS; ++i) {
+            const Plant& pl = g_sim.world.plants[i];
+            v.plants[i].cx = static_cast<float>(pl.center_x);
+            v.plants[i].cy = static_cast<float>(pl.center_y);
+            v.plants[i].radius = static_cast<float>(pl.radius);
+            v.plants[i].max_radius = static_cast<float>(pl.max_radius);
+            v.plants[i].state = pl.state;
+            v.plants[i].active = pl.max_radius != 0;
+            if (pl.max_radius != 0) {
+                if (pl.state == PLANT_SEED) ps++;
+                else if (pl.state == PLANT_GROWING) pg++;
+                else if (pl.state == PLANT_MATURE) pm++;
+                else pd++;
+            }
+        }
+        v.plant_seedlings = ps;
+        v.plant_growing = pg;
+        v.plant_mature = pm;
+        v.plant_depleted = pd;
+    }
     v.alive_count = 0;
     for (int i = 0; i < VIEW_POP; ++i) {
         v.orgs[i].x = to_float(g_sim.orgs[i].x);

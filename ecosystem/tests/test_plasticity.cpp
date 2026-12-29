@@ -239,7 +239,8 @@ int main() {
                 init_plasticity(orgs[i], genomes[i]);
             }
             for (int t = 0; t < TICKS; ++t) {
-                if (t % FOOD_SPAWN_PERIOD == 0) world_spawn_food(w);
+                w.tick++;
+                world_update_plants(w);
                 for (int i = 0; i < POP; ++i) {
                     if (!orgs[i].alive) continue;
                     fixed in[IN];
@@ -251,7 +252,6 @@ int main() {
                     fixed reward = ate ? PLASTIC_REWARD_FOOD : PLASTIC_REWARD_TICK;
                     update_plasticity(orgs[i], genomes[i], reward, h, out);
                 }
-                w.tick++;
             }
             fixed fitness[POP];
             int gen_food = 0;

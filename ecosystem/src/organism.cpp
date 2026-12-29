@@ -292,12 +292,14 @@ bool organism_act(Organism& o, World& w, const fixed out[OUT],
         int idx = ey * GRID_W + ex;
         if (w.food[idx] > 0) {
             w.food[idx]--;
+            if (w.food_units > 0) w.food_units--;
+            w.food_units_consumed++;
             o.energy = add(o.energy, ENERGY_PER_FOOD);
             o.food_eaten++;
             ate_this_tick = true;
             if (w.food[idx] == 0) {
                 w.food_count--;
-                world_spawn_food(w);
+                world_food_cell_depleted(w, ex, ey);
             }
         }
     }

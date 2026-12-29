@@ -22,7 +22,7 @@ int main() {
     world_reset(w, 1000u);
     world_seed_population(w, orgs, genomes, rng, POP_MAX, POP_INITIAL);
 
-    std::printf("period,tick,pop,avg_energy,avg_age,births,deaths,avg_fit,avg_eta,avg_decay,seed_adds,sat_pct,sat_out0_pct,sat_out1_pct,sat_out2_pct,sat_out3_pct,sat_out4_pct,avg_material,avg_builds,avg_lifetime_fit,sat_turn_pct,speed_zero_pct,eat_trig_pct,at_food_pct,avg_age_death,stuck_pct\n");
+    std::printf("period,tick,pop,avg_energy,avg_age,births,deaths,avg_fit,avg_eta,avg_decay,seed_adds,sat_pct,sat_out0_pct,sat_out1_pct,sat_out2_pct,sat_out3_pct,sat_out4_pct,avg_material,avg_builds,avg_lifetime_fit,sat_turn_pct,speed_zero_pct,eat_trig_pct,at_food_pct,avg_age_death,stuck_pct,plant_seedlings,plant_growing,plant_mature,plant_depleted,food_cells,food_units,plant_reseeds,food_cells_grown,food_units_consumed\n");
 
     int period = 0;
     int period_births = 0;
@@ -44,6 +44,7 @@ int main() {
 
     for (uint32_t tick_global = 0; tick_global < TOTAL_TICKS; ++tick_global) {
         w.tick++;
+        world_update_plants(w);
 
         int births = 0;
         int deaths = 0;
@@ -155,14 +156,31 @@ int main() {
                 ? static_cast<double>(period_age_death_sum) / static_cast<double>(period_lifetime_n)
                 : 0.0;
             double stuck_pct = period_ticks > 0 ? 100.0 * static_cast<double>(period_stuck) / static_cast<double>(period_ticks) : 0.0;
-            std::printf("%d,%u,%d,%.5f,%.5f,%d,%d,%.5f,%.5f,%.5f,%d,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.3f,%.3f,%.2f,%.2f,%.2f,%.2f,%.1f,%.2f\n",
+            int plant_seedlings = 0, plant_growing = 0, plant_mature = 0, plant_depleted = 0;
+            for (int pi = 0; pi < MAX_PLANTS; ++pi) {
+                const Plant& pl = w.plants[pi];
+                if (pl.max_radius == 0) continue;
+                if (pl.state == PLANT_SEED) plant_seedlings++;
+                else if (pl.state == PLANT_GROWING) plant_growing++;
+                else if (pl.state == PLANT_MATURE) plant_mature++;
+                else if (pl.state == PLANT_DEPLETED) plant_depleted++;
+            }
+            std::printf("%d,%u,%d,%.5f,%.5f,%d,%d,%.5f,%.5f,%.5f,%d,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.3f,%.3f,%.2f,%.2f,%.2f,%.2f,%.1f,%.2f,%d,%d,%d,%d,%d,%d,%u,%u,%u\n",
                         period, tick_global + 1, pop,
                         sum_e, sum_age, period_births, period_deaths,
                         sum_fit, sum_eta, sum_decay, period_seeds, sat_pct,
                         sat_out_pct[0], sat_out_pct[1], sat_out_pct[2], sat_out_pct[3], sat_out_pct[4],
                         sum_material, avg_builds, avg_lifetime_fit,
                         sat_turn_pct, speed_zero_pct, eat_trig_pct, at_food_pct, avg_age_death,
-                        stuck_pct);
+                        stuck_pct,
+                        plant_seedlings, plant_growing, plant_mature, plant_depleted,
+                        w.food_count, w.food_units,
+                        static_cast<unsigned>(w.plant_reseeds),
+                        static_cast<unsigned>(w.food_cells_grown),
+                        static_cast<unsigned>(w.food_units_consumed));
+            w.plant_reseeds = 0;
+            w.food_cells_grown = 0;
+            w.food_units_consumed = 0;
             period++;
             period_births = 0;
             period_deaths = 0;

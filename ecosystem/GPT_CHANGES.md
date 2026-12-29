@@ -83,3 +83,27 @@
 - `cmake --build --preset windows-cross` — успешно, `dist_check: OK (6 files, ecosystem_sim.exe;ecosystem_vis.exe imports verified)`.
 - Визуальная проверка: `/tmp/vis_local_overview.png` (Food memory: (145,84), локальные сенсоры 0 при отсутствии еды в 5×5, фиолетовый diamond-маркер памяти), `/tmp/vis_local_brain.png` (раздельные подписи local food/memory food/local brg, значения сенсоров, Brain 46→32→5).
 - Ограничения: ESP32-S3 не портирован; Windows exe не запускались на реальной Windows (только cross/dist_check); Debug 1M медленный. Коммит не создавался.
+
+## 2026-12-29 — Task 10: Living Plant Ecology
+
+**Изменённые файлы:**
+- `src/config.h` — параметры растений: `MAX_PLANTS=40`, `PLANT_MAX_CELLS=64`, `PLANT_MAX_RADIUS=6`, интервалы роста/прорастания/респауна, дистанция reseed, попытки размещения; `FOOD_SPAWN_PERIOD` помечен UNUSED.
+- `src/world.h` — `PlantState`, компактная структура `Plant`, массив `plants[MAX_PLANTS]` в `World`, `food_units`, периодические счётчики; объявления `world_update_plants`, `world_food_cell_depleted`; удалены `world_spawn_food`/`world_find_free_cell`.
+- `src/world.cpp` — стратифицированное размещение 40 растений по секторам 8×5, непересекающиеся рабочие области, индивидуальные параметры, начальные связные кластеры; рост соседними клетками 8-dir с ограничением радиуса/клеток/стен/FOOD_MAX; состояния SEED/GROWING/MATURE/DEPLETED; очистка памяти клетки при поедании, переход в DEPLETED, задержка, reseed вдали от старого центра, прорастание, детерминированный RNG мира; удалён мгновенный respawn.
+- `src/organism.cpp` — при поедании удалены вызовы `world_spawn_food`; обновляются `food_units`/`food_units_consumed`; при обнулении клетки сообщается `world_food_cell_depleted`.
+- `src/sim_visual.cpp` — `world_update_plants` вызывается после `tick++` до действий организмов; в `RenderView` переданы состояния/статистика растений и их параметры.
+- `src/render.h`, `src/render.cpp` — отображение растений (SEED точка, GROWING подсветка/кольцо, MATURE граница, DEPLETED X), переключатель `Show plants`, компактная статистика растений/food в Overview, легенда; существующая еда/стены/организмы/память не перекрываются.
+- `src/main_host.cpp` — вызов `world_update_plants` в едином порядке; CSV-колонки `plant_seedlings, plant_growing, plant_mature, plant_depleted, food_cells, food_units, plant_reseeds, food_cells_grown, food_units_consumed`; периодные счётчики сбрасываются после строки.
+- `tests/test_world.cpp` — новые/обновлённые проверки растений (детерминизм размещения, разные seed, сектора, непересечение, кластеры/связность, отсутствие еды в стенах, рост/MATURE/лимиты, поедание/очистка клетки, food_count/food_units, DEPLETED, задержка, reseed в новом месте, прорастание, рост нового кластера, FOOD_MAX/RESOURCE_MAX, одинаковая последовательность роста).
+- `tests/test_evolution.cpp`, `tests/test_model_c.cpp`, `tests/test_plasticity.cpp` — обновлены под отсутствие instant respawn и вызов `world_update_plants`; ожидание food_count после съедания последней клетки = 0.
+- `CMakeLists.txt` — `test_world` линкует `organism.cpp`, `genome.cpp`, `plasticity.cpp` (для проверки поедания).
+- `MASTER_PROMPT.md` — описана растительная экология, состояния, параметры, распространение, обновлённые метрики/визуализация/статус; старые записи истории сохранены.
+- `GPT_CHANGES.md` — эта запись.
+
+**Результат проверки:**
+- `cmake --build --preset linux-debug` — успешно, 0 ошибок/предупреждений.
+- `ctest --test-dir build/linux-debug --output-on-failure` — **7/7 passed**: `test_world` 100/100, `test_evolution` 285/285, `test_model_c` 54/54, `test_brain` 14/14.
+- `cmake --build --preset windows-cross` — успешно; `dist_check: OK (6 files, ecosystem_sim.exe;ecosystem_vis.exe imports verified)`.
+- Headless 1M (оптимизированная сборка тех же исходников `/tmp/ecosystem_sim_plants_o2`): 500 периодов; avg_fit 24.05→8.93, avg_lifetime_fit 18.64→6.13, pop last20=115.90 (min 8, max 128; births 70772, deaths 71577, seed_adds 748); растения 39–40 активных; `plant_reseeds` суммарно 1561; `food_cells_grown` 85698; `food_units_consumed` 464921; `food_cells` 1946→~875 (без бесконтрольного накопления); финальные строки показывают истощение/рост/появление новых растений; мгновенного возрождения нет.
+- Визуальная проверка: `/tmp/vis_plants_early2.png` (40 растений в разных районах, 22 GROWING / 18 MATURE, зелёные кластеры, кольца растущих), `/tmp/vis_plants_late.png` (зрелые кластеры, рост/смена), `/tmp/vis_plants_brain.png` (Brain и карта с растениями). Переключатель Show plants отображается в Overview.
+- Ограничения: пищевой баланс в 1M даёт падение avg_fit/снижение food_cells к ~45% старта при сохранении популяции и размножения; параметры не тюнились без отдельной необходимости; ESP32-S3 не портирован; Windows exe не запускались на реальной Windows. Коммит не создавался.

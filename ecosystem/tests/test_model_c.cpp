@@ -12,8 +12,15 @@ static void clean_world(World& w) {
     for (int i = 0; i < GRID_W * GRID_H; ++i) {
         w.food[i] = 0;
         w.walls[i] = 0;
+        w.buried[i] = 0;
     }
+    std::memset(w.plants, 0, sizeof(w.plants));
     w.food_count = 0;
+    w.food_units = 0;
+    w.plant_reseeds = 0;
+    w.food_cells_grown = 0;
+    w.food_units_consumed = 0;
+    w.wall_count = 0;
     w.tick = 0;
     w.pop_count = 0;
     w.next_id = 1;
@@ -291,7 +298,7 @@ int main() {
 
         for (uint32_t tick = 0; tick < TICKS; ++tick) {
             w.tick++;
-            if (tick % FOOD_SPAWN_PERIOD == 0) world_spawn_food(w);
+            world_update_plants(w);
             int births = 0;
             for (int i = 0; i < POP_MAX; ++i) {
                 if (!orgs[i].alive) continue;

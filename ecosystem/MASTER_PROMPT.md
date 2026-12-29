@@ -18,9 +18,18 @@ cross-compile), финиш — ESP32-S3.
   основателей, INIT_SIGMA=0.1, MUT_SIGMA=0.2, MUT_RATE=0.1).
 - Мир 320×172 клеток (CELL_SIZE=2, 640×344 px), CA-пещеры
   (`CA_FILL_PERCENT=45, CA_MIN_REGION=15, CA_ITERATIONS=5, CA_BORDER=2`),
-  фактическая плотность стен ~33–34%, еда с ресурсом 1..10 (FOOD_START=2000,
-  FOOD_MAX=4000, RESOURCE_MAX=10, респаун после съедания), закопанная еда
-  (BURIED_FOOD_PERCENT=70), истории посещённых клеток.
+  фактическая плотность стен ~33–34%, живая растительная экология:
+  MAX_PLANTS=40 независимых растений (Plant: center, radius/max_radius,
+  age, state SEED/GROWING/MATURE/DEPLETED, cells_created/cells_left,
+  max_cells, growth_timer, state_timer, grow_interval), кластеры клеток еды
+  с ресурсом 1..10 (RESOURCE_MAX=10); рост связными соседними клетками
+  внутри max_radius (5–6) до индивидуального max_cells (до 64), интервал
+  роста 8–20 тиков; полное истощение -> DEPLETED -> задержка 100–500 ->
+  новое семя в другом месте (дистанция >=20) -> прорастание 20–60 тиков ->
+  GROWING; никакого мгновенного respawn еды; закопанная еда в стенах
+  (BURIED_FOOD_PERCENT=70) остаётся отдельным ресурсом; FOOD_START~2000
+  сопоставим с начальными кластерами (~1850–1950 клеток), FOOD_MAX=4000;
+  истории посещённых клеток.
 - Модель C (непрерывное размножение): рождение при энергии
   REPRO_THRESHOLD=114 (REPRO_COST=15, ребёнок 60), смерть от энергии/возраста
   (MAX_AGE=5000), POP_MAX=128, POP_MIN=8, POP_INITIAL=64,
@@ -76,18 +85,25 @@ cross-compile), финиш — ESP32-S3.
   stagnation), переключатель Show trail; активность исследования также
   показана stagnation-баром и цветом кольца; память о еде отображается
   фиолетовым diamond/crosshair на карте (не путать с реальной зелёной
-  едой), переключатель Food memory marker. Отладочные CLI-аргументы:
+  едой), переключатель Food memory marker. Растения (переключатель Show
+  plants): SEED — маленькая светлая точка, GROWING — мягкая зелёная
+  подсветка/кольцо текущего радиуса, MATURE — обычный кластер с тонкой
+  границей, DEPLETED — временный серый X; в Overview показаны активные
+  растения и counts seed/grow/mature/depleted. Отладочные CLI-аргументы:
   `--seed=`, `--size=WxH`, `--zoom=`, `--select=cx,cy`, `--tab=brain|overview`,
   `--frames=`, `--shot-frame=`, `--shot=`.
 - Headless-симулятор `ecosystem_sim`: 1M тиков, CSV с метриками периода
   (pop, avg_energy, avg_age, births, deaths, avg_fit, avg_eta, avg_decay,
   seed_adds, sat_pct, sat_out0..4_pct, avg_material, avg_builds,
   avg_lifetime_fit, sat_turn_pct, speed_zero_pct, eat_trig_pct, at_food_pct,
-  avg_age_death, stuck_pct).
+  avg_age_death, stuck_pct, plant_seedlings, plant_growing, plant_mature,
+  plant_depleted, food_cells, food_units, plant_reseeds, food_cells_grown,
+  food_units_consumed). Периодные счётчики reseeds/grown/consumed
+  сбрасываются после каждой строки CSV.
 - Тесты: 7/7 (`test_fixed, test_rng, test_world, test_brain, test_model_c,
-  test_plasticity, test_evolution`), 283/283 проверок в test_evolution
-  (включая local food perception/memory/no-global-leak/determinism),
-  test_model_c 100k.
+  test_plasticity, test_evolution`), test_world 100/100 (включая 20+
+  проверок растений/роста/истощения/распространения/детерминизма),
+  test_evolution 285/285, test_model_c 100k, test_brain 14/14.
 - Windows cross-compile: `dist/` = `ecosystem_sim.exe` + `ecosystem_vis.exe` +
   SDL3.dll + libgcc_s_seh-1.dll + libstdc++-6.dll + libwinpthread-1.dll
   (6 файлов), `dist_check` OK.
@@ -140,7 +156,8 @@ C++17, без ESP-IDF и без STL-контейнеров в hot-path (толь
 0. Окружение + fixed-point ядро — ВЫПОЛНЕНО.
 1. Эволюция фиксированной топологии (модель A) — ВЫПОЛНЕНО/покрыто тестами.
 2. Пластичность в жизни — ВЫПОЛНЕНО.
-3. Препятствия, CA-пещеры, еда/инвентарь/dig/build — ВЫПОЛНЕНО.
+3. Препятствия, CA-пещеры, еда/инвентарь/dig/build, живая растительная
+   экология (Task 10) — ВЫПОЛНЕНО.
 4. Порт на ESP32-S3 (TRAIN-режим) — СЛЕДУЮЩАЯ ЗАДАЧА (не выполнено).
 5. RENDER-режим на OLED (опционально) — не начато.
 6. Переход на модель C (непрерывное размножение) — ВЫПОЛНЕНО.
@@ -157,7 +174,12 @@ DIR_SNAP_THRESH≈0.383, EAT_THRESHOLD=0.3
 CA_FILL_PERCENT=45, CA_MIN_REGION=15, CA_ITERATIONS=5, CA_BORDER=2,
 MAX_WALL_PERCENT=65
 FOOD_START=2000, FOOD_MAX=4000, RESOURCE_MAX=10,
-BURIED_FOOD_PERCENT=70
+BURIED_FOOD_PERCENT=70, FOOD_SPAWN_PERIOD=10 (UNUSED)
+MAX_PLANTS=40, PLANT_MAX_CELLS=64, PLANT_MAX_RADIUS=6,
+PLANT_GROW_INTERVAL_MIN=8, PLANT_GROW_INTERVAL_MAX=20,
+PLANT_GERMINATION_MIN=20, PLANT_GERMINATION_MAX=60,
+PLANT_RESPAWN_MIN=100, PLANT_RESPAWN_MAX=500,
+PLANT_RESEED_MIN_DISTANCE=20, PLANT_PLACE_ATTEMPTS=80
 ENERGY_START=100, ENERGY_PER_TICK=0.05, ENERGY_PER_MOVE=0.01,
 ENERGY_PER_FOOD=10, DIG_COST=0.1, BUILD_COST=0.05,
 MAX_MATERIAL=2, REPRO_THRESHOLD=114, REPRO_COST=15,
@@ -958,6 +980,34 @@ cmake --build --preset windows-cross   # заполняет dist/ и запус�
   29.797->33.793, pop L20=127.95, seed_adds=0, stuck 31.82->18.85,
   at_food 1.593->1.759; визуально проверено (Overview/Food memory/Brain,
   скриншоты /tmp/vis_local_overview.png, /tmp/vis_local_brain.png);
+  windows-cross dist_check OK.
+- Task 10 Living Plant Ecology: config MAX_PLANTS=40, PLANT_MAX_CELLS=64,
+  PLANT_MAX_RADIUS=6, grow interval 8..20, germination 20..60, respawn
+  100..500, reseed min distance20, attempts80. World: Plant[] (center,
+  radius/max_radius, age, state SEED/GROWING/MATURE/DEPLETED,
+  cells_created/cells_left, max_cells, growth_timer, state_timer,
+  grow_interval), food_units, period counters plant_reseeds/
+  food_cells_grown/food_units_consumed. world_reset: CA walls -> buried ->
+  stratified 40 sectors 8x5 plant placement (non-overlapping disks,
+  individual traits, initial clusters connected via 8-neighbor growth,
+  ~1850-1950 cells), no world_spawn_food/world_find_free_cell. Growth:
+  bounded local disk scan, 8-neighbor adjacent candidate, resource random
+  1..10, max_cells/max_radius, MATURE at individual max. Consumption:
+  organism_act decrements units/counters, on cell zero calls
+  world_food_cell_depleted -> cells_left-- -> DEPLETED + random delay, no
+  instant respawn. world_update_plants called once per tick after tick++
+  before organisms in main_host and sim_visual; depleted reseeds after delay
+  away from old center/non-overlap, SEED germinates after 20..60 then grows.
+  CSV plant metrics added and reset; Overview plant stats/Show plants +
+  plant map overlays (seed dot/growing ring/mature boundary/depleted X);
+  tests test_world 100/100 (placement sectors/profile/connected/owner/
+  growth/max/MATURE/eat/deplete/delay/reseed/germination/limits/determinism),
+  test_evolution 285/285, model_c/plasticity updated to world_update_plants
+  (no spawn); headless 1M O2: population survived avg_L20=115.9, births
+  70772/deaths71577, seed_adds748, plants ~39-40, reseeds1561, grown85698
+  cells, consumed464921 units, food_cells 1946->~875 (no runaway growth);
+  visual early/late/brain screenshots /tmp/vis_plants_early2.png,
+  /tmp/vis_plants_late.png, /tmp/vis_plants_brain.png; ctest7/7;
   windows-cross dist_check OK.
 Следующий шаг: ждать команду (фаза 4 — порт на ESP32-S3)
 Известные проблемы: реальный запуск Windows-exe не проверен; <cstdlib> конфликтует с fixed div; не включать в файлах с fixed.h; модель C требует INIT_MUTATIONS=700 для bootstrap (иначе 0 рождений); B-fix: pop avg last20 ~20.3 (близко к нижней границе 20), births≈deaths; patch.count уменьшается при поедании; Эксперимент tanh (неудачный): sat% 94.2% → 96.3% (не решает 45°), avg_fit 20.5 → 15.5 (−25%). Откачено. 45° — эволюционный оптимум для простого мира, не баг. tanh_fixed оставлен в fixed.h как неиспользуемая утилита; зрение 5x5+prev_out: sat_pct стал 100%, avg_fit 19.1 (-7%), pop 20.65; digging/dig-fix: avg_material last10=0; caves: без инвентаря стены сносились за 2 периода; inventory2+build: dig и build используются (avg_material L10 0.044, avg_builds L10 33.96), avg_fit 30.12, pop avg20 13.15; food resource 1..5 + respawn + drop_material: avg_fit 157.1, avg_material L10 0.699, avg_builds L10 238.7, pop залип в 64 (POP_MAX); big world 320x172 CA54→52 + food2000 + build0.5 + maxwalls65: main seed всё ещё коллапсирует (pop10.95, fit29.7→13.4, seeds1072, builds274), test seed наоборот залипает в POP_MAX (127.8, fit растёт 59→63); sat100%/хаотичный dig-build — корень проблемы

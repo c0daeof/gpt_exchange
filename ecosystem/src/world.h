@@ -2,16 +2,43 @@
 #include "config.h"
 #include "rng.h"
 
+enum PlantState : uint8_t {
+    PLANT_SEED = 0,
+    PLANT_GROWING = 1,
+    PLANT_MATURE = 2,
+    PLANT_DEPLETED = 3
+};
+
+struct Plant {
+    int16_t center_x;
+    int16_t center_y;
+    uint32_t age;
+    uint16_t growth_timer;
+    uint16_t state_timer;
+    uint8_t state;
+    uint8_t radius;
+    uint8_t max_radius;
+    uint8_t max_cells;
+    uint8_t cells_created;
+    uint8_t cells_left;
+    uint8_t grow_interval;
+};
+
 struct World {
     uint8_t food[GRID_W * GRID_H];    // 0 = none, 1..RESOURCE_MAX = resource
     uint8_t walls[GRID_W * GRID_H];
     uint8_t buried[GRID_W * GRID_H];
     int food_count;
+    int food_units;
     uint16_t tick;
     Rng rng;
     int pop_count;
     uint16_t next_id;
     int wall_count;
+    Plant plants[MAX_PLANTS];
+    uint32_t plant_reseeds;       // period counter (reset by main_host)
+    uint32_t food_cells_grown;    // period counter (reset by main_host)
+    uint32_t food_units_consumed; // period counter (reset by main_host)
 };
 
 inline int max_walls() noexcept {
@@ -19,9 +46,9 @@ inline int max_walls() noexcept {
 }
 
 void world_reset(World& w, uint32_t seed) noexcept;
-void world_spawn_food(World& w) noexcept;
 int world_count_walls(const World& w) noexcept;
-bool world_find_free_cell(World& w, int& out_x, int& out_y) noexcept;
+void world_update_plants(World& w) noexcept;
+void world_food_cell_depleted(World& w, int x, int y) noexcept;
 
 struct Organism;
 struct Genome;

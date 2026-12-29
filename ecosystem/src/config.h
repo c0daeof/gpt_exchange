@@ -52,7 +52,20 @@ constexpr fixed WEIGHT_DECAY = from_float(0.999f);
 constexpr int FOOD_START = 2000;
 constexpr int FOOD_MAX = 4000;
 constexpr int RESOURCE_MAX = 10;
-constexpr int FOOD_SPAWN_PERIOD = 10;
+constexpr int FOOD_SPAWN_PERIOD = 10;  // UNUSED: plants replace instant respawn
+
+// Living plant ecology
+constexpr int MAX_PLANTS = 40;
+constexpr int PLANT_MAX_CELLS = 64;
+constexpr int PLANT_MAX_RADIUS = 6;
+constexpr int PLANT_GROW_INTERVAL_MIN = 8;
+constexpr int PLANT_GROW_INTERVAL_MAX = 20;
+constexpr int PLANT_GERMINATION_MIN = 20;
+constexpr int PLANT_GERMINATION_MAX = 60;
+constexpr int PLANT_RESPAWN_MIN = 100;
+constexpr int PLANT_RESPAWN_MAX = 500;
+constexpr int PLANT_RESEED_MIN_DISTANCE = 20;
+constexpr int PLANT_PLACE_ATTEMPTS = 80;
 
 constexpr fixed INIT_SIGMA = from_float(0.1f);
 constexpr fixed MUT_SIGMA_ETA = from_float(0.05f);

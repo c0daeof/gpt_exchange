@@ -52,9 +52,12 @@ if(UNIX)
 endif()
 add_test(NAME test_rng COMMAND test_rng)
 
-add_executable(test_world tests/test_world.cpp src/world.cpp)
+add_executable(test_world tests/test_world.cpp src/world.cpp src/organism.cpp src/genome.cpp src/plasticity.cpp)
 target_include_directories(test_world PRIVATE src)
 target_compile_options(test_world PRIVATE -Wall -Wextra -Wpedantic)
+if(UNIX)
+    target_link_libraries(test_world PRIVATE m)
+endif()
 add_test(NAME test_world COMMAND test_world)
 
 add_executable(test_brain tests/test_brain.cpp src/genome.cpp src/brain.cpp)

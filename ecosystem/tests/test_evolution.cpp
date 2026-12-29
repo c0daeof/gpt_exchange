@@ -13,7 +13,12 @@ static void clear_world(World& w) {
         w.walls[i] = 0;
         w.buried[i] = 0;
     }
+    std::memset(w.plants, 0, sizeof(w.plants));
     w.food_count = 0;
+    w.food_units = 0;
+    w.plant_reseeds = 0;
+    w.food_cells_grown = 0;
+    w.food_units_consumed = 0;
     w.tick = 0;
     w.wall_count = 0;
     w.pop_count = 0;
@@ -60,12 +65,17 @@ int main() {
     {
         World w;
         world_reset(w, 42);
-        CHECK_EQ(w.food_count, FOOD_START);
+        CHECK(w.food_count > FOOD_START / 2);
+        CHECK(w.food_count < FOOD_START * 5 / 4);
+        CHECK(w.food_count <= FOOD_MAX);
         CHECK_EQ(w.tick, 0);
         CHECK(w.wall_count > 0);
         CHECK(w.wall_count < max_walls());
-        for (int i = 0; i < 20; ++i) world_spawn_food(w);
-        CHECK(w.food_count <= FOOD_MAX);
+        bool plants_ok = false;
+        for (int i = 0; i < MAX_PLANTS; ++i) {
+            if (w.plants[i].max_radius > 0) plants_ok = true;
+        }
+        CHECK(plants_ok);
     }
 
     {
@@ -979,7 +989,7 @@ int main() {
         for (int k = 0; k < 4; ++k) (void)organism_act(o, w, out, nullptr, 0);
         CHECK_EQ(w.food[5 * GRID_W + 5], 0);
         CHECK_EQ(o.food_eaten, 5);
-        CHECK_EQ(w.food_count, 1);
+        CHECK_EQ(w.food_count, 0);  // no instant respawn; plants must regrow/reseed
     }
 
     {

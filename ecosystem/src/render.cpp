@@ -43,6 +43,7 @@ constexpr int kWindHalf = 2;
 constexpr int kWindSize = 5;
 static bool g_show_trails = true;
 static bool g_show_food_memory = true;
+static bool g_show_plants = true;
 static bool g_show_genome_w2 = true;
 static float g_min_weight = 0.20f;
 static int g_initial_tab = -1;
@@ -263,6 +264,26 @@ void render_world() {
 
     float scale = map_scale();
     float cell_px = static_cast<float>(CELL_SIZE) * scale;
+
+    // Soft plant-area glows behind cells (never obscures food/walls/organisms).
+    if (g_show_plants) {
+        for (int i = 0; i < VIEW_PLANTS; ++i) {
+            const RenderPlant& pl = view.plants[i];
+            if (!pl.active) continue;
+            if (pl.state != 1 && pl.state != 2) continue; // GROWING / MATURE
+            float wx = (pl.cx + 0.5f) * static_cast<float>(CELL_SIZE);
+            float wy = (pl.cy + 0.5f) * static_cast<float>(CELL_SIZE);
+            float sx = 0.0f, sy = 0.0f;
+            map_world_px_to_screen(wx, wy, sx, sy);
+            float rr = pl.max_radius * static_cast<float>(CELL_SIZE) * scale;
+            if (rr < 3.0f) rr = 3.0f;
+            if (pl.state == 1) {
+                dl->AddCircleFilled(ImVec2(sx, sy), rr, IM_COL32(70, 165, 90, 20));
+            } else {
+                dl->AddCircleFilled(ImVec2(sx, sy), rr, IM_COL32(55, 125, 70, 11));
+            }
+        }
+    }
     float bleed = 0.0f;
     if (static_cast<float>(static_cast<int>(cell_px)) != cell_px) bleed = 0.5f;
 
@@ -319,6 +340,37 @@ void render_world() {
         }
         dl->AddLine(ImVec2(mx - r * 0.45f, my), ImVec2(mx + r * 0.45f, my), mc, 1.2f);
         dl->AddLine(ImVec2(mx, my - r * 0.45f), ImVec2(mx, my + r * 0.45f), mc, 1.2f);
+    }
+
+    if (g_show_plants) {
+        for (int i = 0; i < VIEW_PLANTS; ++i) {
+            const RenderPlant& pl = view.plants[i];
+            if (!pl.active) continue;
+            float wx = (pl.cx + 0.5f) * static_cast<float>(CELL_SIZE);
+            float wy = (pl.cy + 0.5f) * static_cast<float>(CELL_SIZE);
+            float sx = 0.0f, sy = 0.0f;
+            map_world_px_to_screen(wx, wy, sx, sy);
+            if (sx < vx - 30.0f || sx > vx + vw + 30.0f || sy < vy - 30.0f || sy > vy + vh + 30.0f) continue;
+            if (pl.state == 0) { // SEED: small subtle point
+                dl->AddCircleFilled(ImVec2(sx, sy), 2.4f, IM_COL32(235, 230, 150, 230));
+                dl->AddCircle(ImVec2(sx, sy), 4.2f, IM_COL32(210, 220, 140, 120), 0, 1.0f);
+            } else if (pl.state == 1) { // GROWING: soft green ring + center marker
+                float shown_r = pl.radius > 0.5f ? pl.radius : 1.0f;
+                float rr = shown_r * static_cast<float>(CELL_SIZE) * scale;
+                if (rr < 3.0f) rr = 3.0f;
+                dl->AddCircle(ImVec2(sx, sy), rr, IM_COL32(125, 225, 145, 115), 0, 1.2f);
+                dl->AddCircle(ImVec2(sx, sy), 1.8f, IM_COL32(160, 240, 170, 180), 0, 1.2f);
+            } else if (pl.state == 2) { // MATURE: subtle boundary
+                float rr = pl.max_radius * static_cast<float>(CELL_SIZE) * scale;
+                dl->AddCircle(ImVec2(sx, sy), rr, IM_COL32(75, 125, 88, 55), 0, 1.0f);
+                dl->AddCircleFilled(ImVec2(sx, sy), 1.3f, IM_COL32(85, 140, 95, 80));
+            } else { // DEPLETED: temporary unobtrusive cross marker
+                float r = 3.2f;
+                ImU32 dc = IM_COL32(165, 150, 130, 150);
+                dl->AddLine(ImVec2(sx - r, sy - r), ImVec2(sx + r, sy + r), dc, 1.3f);
+                dl->AddLine(ImVec2(sx - r, sy + r), ImVec2(sx + r, sy - r), dc, 1.3f);
+            }
+        }
     }
 
     for (int i = 0; i < VIEW_POP; ++i) {
@@ -999,13 +1051,18 @@ static void draw_overview_tab(const RenderView& view, bool paused, float speed_m
     ImGui::Text("Population %d / %d", view.pop, VIEW_POP);
     float pop_frac = static_cast<float>(view.pop) / static_cast<float>(VIEW_POP);
     ImGui::ProgressBar(clamp_unit(pop_frac), ImVec2(-1.0f, 11.0f), "");
-    ImGui::Text("Births %d   Deaths %d   Food cells %d   Food units %d",
-                view.births, view.deaths, view.food_count, view.food_total);
+    ImGui::Text("Births %d   Deaths %d", view.births, view.deaths);
+    ImGui::Text("Food cells %d   Food units %d", view.food_count, view.food_total);
+    ImGui::Text("Plants active %d   seed %d  grow %d  mature %d  depleted %d",
+                view.plant_seedlings + view.plant_growing + view.plant_mature,
+                view.plant_seedlings, view.plant_growing, view.plant_mature, view.plant_depleted);
     ImGui::Text("Walls %.1f%%   Zoom %.2fx", static_cast<double>(view.wall_pct),
                 static_cast<double>(g_map_zoom));
     if (ImGui::Checkbox("Show trail & explored cells", &g_show_trails)) {}
     ImGui::SameLine();
     if (ImGui::Checkbox("Food memory marker", &g_show_food_memory)) {}
+    if (ImGui::Checkbox("Show plants", &g_show_plants)) {}
+    ImGui::SameLine();
     if (ImGui::SmallButton("Reset view")) render_map_set_zoom(1.0f);
     ImGui::TextColored(col_text_dim(), "Wheel zoom | RMB/MMB pan | click organism select");
 
