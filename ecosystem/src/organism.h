@@ -17,8 +17,9 @@ struct Organism {
     int16_t history_y[VISITED_HISTORY];
     uint8_t history_head;
     uint8_t history_count;
-    fixed last_food_dx;
-    fixed last_food_dy;
+    int16_t food_mem_x;
+    int16_t food_mem_y;
+    uint8_t food_mem_valid;
     uint16_t death_tick;
     uint16_t id;
     uint16_t age;

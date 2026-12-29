@@ -27,9 +27,12 @@ cross-compile), финиш — ESP32-S3.
   GENERATION_PERIOD=2000, TOTAL_TICKS=1000000. Модули модели A
   (`evolution.h/.cpp`) сохранены и покрыты тестами, но основной рантайм —
   модель C.
-- Сенсоры (46): позиция/энергия, направление и расстояние до ближайшей еды,
-  возраст, память последней еды, окно 5×5, предыдущие выходы, материал,
-  sin/cos heading, относительный пеленг еды (sin/cos θ_food−heading), stuck,
+- Сенсоры (46): позиция/энергия, локальное зрение 5×5 (единственный
+  источник информации о еде; глобального поиска еды больше нет),
+  направление/расстояние до ближайшей еды ВНУТРИ окна 5×5, возраст,
+  вектор к последней локально обнаруженной клетке еды (память),
+  предыдущие выходы, материал, sin/cos heading, относительный пеленг
+  локальной еды (sin/cos θ_food−heading), stuck,
   exploration_stagnation = min(ticks_since_new_cell,64)/64.
 - Память исследования: Organism.ticks_since_new_cell (uint8, сброс 0 при
   новой клетке относительно 16-клеточного кольца истории, +1 при
@@ -37,6 +40,12 @@ cross-compile), финиш — ESP32-S3.
   посещений новых для кольца клеток за жизнь; не уникальные клетки).
   step_reward обновляет память на каждом тике; при рождении/сбросе поля
   обнуляются.
+- Память о еде: Organism.food_mem_x/food_mem_y (int16) + food_mem_valid;
+  обновляется на ближайшую клетку еды, видимую в 5×5; при отсутствии
+  локальной еды сохраняется, пока цель вне окна; очищается, если цель
+  попала в локальное окно и еды там больше нет; очищается при рождении/
+  сбросе. Глобального обнаружения еды и глобальных расстояний нет.
+  Организм не получает информацию о неизвестных ресурсах вне 5×5.
 - Поведение: turn = clamp(out[0]*0.1, ±0.05), speed = clamp(out[1]+0.5, 0..1),
   eat при out[2] > 0.3, dig/build при out[k] > 0.5; движение непрерывное по
   heading с collision по фактической позиции (диагональ требует 3 свободные
@@ -54,9 +63,10 @@ cross-compile), финиш — ESP32-S3.
   телеметрия мира/популяции, график avg/max_fit, управление (Pause/Step/
   Shuffle/Speed 0.1..100x log/Reset view/Show trail), карточка выбранного
   организма (ID/age/energy/food/ticks_since_new/stagnation/ring events/
-  last actions/brain eta/decay); Brain — схема 46→32→5, все входы с
+  last actions/brain eta/decay/Food memory/local food); Brain — схема 46→32→5, все входы с
   названиями и значениями по группам (Exploration, State, Food & Memory,
-  Vision 5×5, Internal, Orientation), hidden-активации цветом/размером,
+  Vision 5×5, Internal, Orientation; local food, memory food и local brg
+  различаются), hidden-активации цветом/размером,
   выходные карточки Turn/Speed/Eat/Dig/Build с raw-значением, сигналом,
   фактическим действием и признаком расхождения; связи +/− синие/красные,
   толщина=|w|, top-K для читаемости, клик по входу/нейрону/выходу
@@ -64,7 +74,9 @@ cross-compile), финиш — ESP32-S3.
   Трейлы: показывается только траектория выбранного организма и
   недавно исследованные клетки из его кольцевой истории (cyan→amber по
   stagnation), переключатель Show trail; активность исследования также
-  показана stagnation-баром и цветом кольца. Отладочные CLI-аргументы:
+  показана stagnation-баром и цветом кольца; память о еде отображается
+  фиолетовым diamond/crosshair на карте (не путать с реальной зелёной
+  едой), переключатель Food memory marker. Отладочные CLI-аргументы:
   `--seed=`, `--size=WxH`, `--zoom=`, `--select=cx,cy`, `--tab=brain|overview`,
   `--frames=`, `--shot-frame=`, `--shot=`.
 - Headless-симулятор `ecosystem_sim`: 1M тиков, CSV с метриками периода
@@ -73,8 +85,9 @@ cross-compile), финиш — ESP32-S3.
   avg_lifetime_fit, sat_turn_pct, speed_zero_pct, eat_trig_pct, at_food_pct,
   avg_age_death, stuck_pct).
 - Тесты: 7/7 (`test_fixed, test_rng, test_world, test_brain, test_model_c,
-  test_plasticity, test_evolution`), 208/208 проверок в test_evolution
-  (включая exploration memory/sensor/determinism), test_model_c 100k.
+  test_plasticity, test_evolution`), 283/283 проверок в test_evolution
+  (включая local food perception/memory/no-global-leak/determinism),
+  test_model_c 100k.
 - Windows cross-compile: `dist/` = `ecosystem_sim.exe` + `ecosystem_vis.exe` +
   SDL3.dll + libgcc_s_seh-1.dll + libstdc++-6.dll + libwinpthread-1.dll
   (6 файлов), `dist_check` OK.
@@ -160,15 +173,20 @@ VISITED_HISTORY=16, TRAIL_LEN=50, PANEL_HIST=10
 0: x/GRID_W*2-1
 1: y/GRID_H*2-1
 2: energy/ENERGY_START
-3,4: dx,dy к ближайшей еде (в клетках / GRID_W, GRID_H)
-5: 1/(1+dist) до ближайшей еды
+3,4: dx,dy к ближайшей еде В ОКНЕ 5×5 (смещение клетки / WINDOW_SIZE=5);
+     вне окна или без локальной еды — 0,0; глобальный поиск удалён
+5: 1/(1+dist) до ближайшей еды в окне 5×5; 0 если локальной еды нет
 6: age/MAX_AGE
-7,8: последнее известное dx,dy к еде (если ближайшая в радиусе 5)
+7,8: вектор от текущей позиции к центру последней локально обнаруженной
+     клетки еды (food_mem_x/y), нормализован / GRID_W, GRID_H; 0,0 если
+     памяти нет; память сохраняется вне окна, очищается при возврате в
+     пустую клетку и при рождении/сбросе
 9..33: окно 5×5 (стена/закопанная еда/еда/пусто)
 34..38: prev_out[0..4]
 39: material/MAX_MATERIAL
 40,41: sin, cos heading
-42,43: sin, cos относительного пеленга еды (θ_food − heading)
+42,43: sin, cos относительного пеленга ЛОКАЛЬНОЙ еды в окне 5×5
+       (θ_food − heading); 0,0 если локальной еды нет
 44: stuck (1 если collision заблокировал движение и организм не сдвинулся)
 45: exploration_stagnation = min(ticks_since_new_cell, 64)/64 ∈ [0, 1]
 
@@ -922,5 +940,24 @@ cmake --build --preset windows-cross   # заполняет dist/ и запус�
   Тесты: sizeof 6684, test_evolution 208/208 добавлены reset/increment/
   saturation/sensor range/determinism; ctest 7/7; render_readonly=yes;
   sensor_ok=yes (harness), скриншоты overview/brain; windows-cross OK.
+- Local Perception + Food Memory: удалён глобальный поиск ближайшей еды
+  в organism_sense (сканирование всей карты); локальная еда ищется только
+  в 5×5 при заполнении окна; in[3,4] локальное смещение / WINDOW_SIZE,
+  in[5] 1/(1+dist), in[42,43] пеленг только локальной еды (0 вне окна);
+  Organism.last_food_dx/dy заменены на food_mem_x/y (int16) + valid;
+  память обновляется ближайшей локальной едой, сохраняется вне окна,
+  очищается при локальном исчезновении/возврате в пустую клетку и при
+  рождении/сбросе; in[7,8] — пересчитываемый вектор к центру запомненной
+  клетки / GRID_W,GRID_H; IN=46/Genome=6684 не менялись. RenderView:
+  food memory поля; карта — фиолетовый diamond/crosshair (toggle),
+  Brain-подписи local food/memory food/local brg, карточка организма
+  показывает Food memory и локальные сенсоры. Тесты test_evolution
+  283/283 (local detection/outside zero/memory persistence/vector move/
+  return clears/update/leak/birth/reset/determinism); ctest 7/7; headless
+  1M (O2, same sources): avg_fit 29.375->27.224, avg_lifetime_fit
+  29.797->33.793, pop L20=127.95, seed_adds=0, stuck 31.82->18.85,
+  at_food 1.593->1.759; визуально проверено (Overview/Food memory/Brain,
+  скриншоты /tmp/vis_local_overview.png, /tmp/vis_local_brain.png);
+  windows-cross dist_check OK.
 Следующий шаг: ждать команду (фаза 4 — порт на ESP32-S3)
 Известные проблемы: реальный запуск Windows-exe не проверен; <cstdlib> конфликтует с fixed div; не включать в файлах с fixed.h; модель C требует INIT_MUTATIONS=700 для bootstrap (иначе 0 рождений); B-fix: pop avg last20 ~20.3 (близко к нижней границе 20), births≈deaths; patch.count уменьшается при поедании; Эксперимент tanh (неудачный): sat% 94.2% → 96.3% (не решает 45°), avg_fit 20.5 → 15.5 (−25%). Откачено. 45° — эволюционный оптимум для простого мира, не баг. tanh_fixed оставлен в fixed.h как неиспользуемая утилита; зрение 5x5+prev_out: sat_pct стал 100%, avg_fit 19.1 (-7%), pop 20.65; digging/dig-fix: avg_material last10=0; caves: без инвентаря стены сносились за 2 периода; inventory2+build: dig и build используются (avg_material L10 0.044, avg_builds L10 33.96), avg_fit 30.12, pop avg20 13.15; food resource 1..5 + respawn + drop_material: avg_fit 157.1, avg_material L10 0.699, avg_builds L10 238.7, pop залип в 64 (POP_MAX); big world 320x172 CA54→52 + food2000 + build0.5 + maxwalls65: main seed всё ещё коллапсирует (pop10.95, fit29.7→13.4, seeds1072, builds274), test seed наоборот залипает в POP_MAX (127.8, fit растёт 59→63); sat100%/хаотичный dig-build — корень проблемы

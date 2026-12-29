@@ -39,8 +39,9 @@ void organism_reset(Organism& o, World& w, Rng& rng,
     }
     o.history_head = 0;
     o.history_count = 0;
-    o.last_food_dx = 0;
-    o.last_food_dy = 0;
+    o.food_mem_x = 0;
+    o.food_mem_y = 0;
+    o.food_mem_valid = 0;
     o.death_tick = 0;
     o.id = w.next_id++;
     o.age = 0;
@@ -56,87 +57,19 @@ void organism_sense(Organism& o, const World& w, fixed in[IN]) noexcept {
     in[1] = sub(mul(div(o.y, from_int(GRID_H)), from_int(2)), FIXED_ONE);
     in[2] = div(o.energy, ENERGY_START);
 
-    bool found = false;
-    fixed best_dxf = 0;
-    fixed best_dyf = 0;
-    int best_d2 = 0x7FFFFFFF;
-    fixed best_dist2 = FIXED_MAX;
     const fixed half = FIXED_ONE / 2;
     int ocx = to_int(o.x);
     int ocy = to_int(o.y);
-    int cx_margin = ocx > GRID_W - 1 - ocx ? ocx : GRID_W - 1 - ocx;
-    int cy_margin = ocy > GRID_H - 1 - ocy ? ocy : GRID_H - 1 - ocy;
-    int max_r = cx_margin > cy_margin ? cx_margin : cy_margin;
-    for (int r = 0; r <= max_r; ++r) {
-        if (found) {
-            fixed min_off = sub(from_int(r), half);
-            fixed lb = mul(min_off, min_off);
-            if (lb > best_dist2) break;
-        }
-        for (int dx = -r; dx <= r; ++dx) {
-            for (int pass = 0; pass < 2; ++pass) {
-                int dy = pass == 0 ? -r : r;
-                if (r == 0 && pass == 1) break;
-                int fx = ocx + dx;
-                int fy = ocy + dy;
-                if (fx < 0 || fx >= GRID_W || fy < 0 || fy >= GRID_H) continue;
-                if (!w.food[fy * GRID_W + fx]) continue;
-                fixed dxf = sub(add(from_int(fx), half), o.x);
-                fixed dyf = sub(add(from_int(fy), half), o.y);
-                fixed dist2 = add(mul(dxf, dxf), mul(dyf, dyf));
-                if (!found || dist2 < best_dist2) {
-                    best_dist2 = dist2;
-                    best_d2 = to_int(dxf) * to_int(dxf) + to_int(dyf) * to_int(dyf);
-                    best_dxf = dxf;
-                    best_dyf = dyf;
-                    found = true;
-                }
-            }
-        }
-        if (r > 0) {
-            for (int dy = -r + 1; dy <= r - 1; ++dy) {
-                for (int side = 0; side < 2; ++side) {
-                    int dx = side == 0 ? -r : r;
-                    int fx = ocx + dx;
-                    int fy = ocy + dy;
-                    if (fx < 0 || fx >= GRID_W || fy < 0 || fy >= GRID_H) continue;
-                    if (!w.food[fy * GRID_W + fx]) continue;
-                    fixed dxf = sub(add(from_int(fx), half), o.x);
-                    fixed dyf = sub(add(from_int(fy), half), o.y);
-                    fixed dist2 = add(mul(dxf, dxf), mul(dyf, dyf));
-                    if (!found || dist2 < best_dist2) {
-                        best_dist2 = dist2;
-                        best_d2 = to_int(dxf) * to_int(dxf) + to_int(dyf) * to_int(dyf);
-                        best_dxf = dxf;
-                        best_dyf = dyf;
-                        found = true;
-                    }
-                }
-            }
-        }
-    }
 
-    if (found) {
-        in[3] = div(best_dxf, from_int(GRID_W));
-        in[4] = div(best_dyf, from_int(GRID_H));
-        fixed dist = sqrt_fixed(from_int(best_d2));
-        in[5] = div(FIXED_ONE, add(FIXED_ONE, dist));
-        if (best_d2 <= 25) {
-            o.last_food_dx = div(best_dxf, from_int(GRID_W));
-            o.last_food_dy = div(best_dyf, from_int(GRID_H));
-        }
-    } else {
-        in[3] = 0;
-        in[4] = 0;
-        in[5] = 0;
-    }
-
-    in[6] = div(from_int(o.age), from_int(MAX_AGE));
-    in[7] = o.last_food_dx;
-    in[8] = o.last_food_dy;
-
-    // 5x5 window, row-major: top-left (dx=-2,dy=-2) at in[9], center at in[21],
-    // bottom-right (dx=+2,dy=+2) at in[33]. Out-of-bounds is treated as wall.
+    // Local 5x5 vision window, row-major: top-left (dx=-2,dy=-2) at in[9],
+    // center at in[21], bottom-right at in[33]. Out-of-bounds = wall.
+    // Detect nearest visible food inside the window only; no global search.
+    bool found = false;
+    fixed best_dxf = 0;
+    fixed best_dyf = 0;
+    int best_fx = 0;
+    int best_fy = 0;
+    fixed best_dist2 = FIXED_MAX;
     for (int dy = -WINDOW_HALF; dy <= WINDOW_HALF; ++dy) {
         for (int dx = -WINDOW_HALF; dx <= WINDOW_HALF; ++dx) {
             int idx = 9 + (dy + WINDOW_HALF) * WINDOW_SIZE + (dx + WINDOW_HALF);
@@ -148,10 +81,57 @@ void organism_sense(Organism& o, const World& w, fixed in[IN]) noexcept {
                 in[idx] = w.buried[cy * GRID_W + cx] ? CELL_BURIED : CELL_WALL;
             } else if (w.food[cy * GRID_W + cx] > 0) {
                 in[idx] = CELL_FOOD;
+                fixed dxf = sub(add(from_int(cx), half), o.x);
+                fixed dyf = sub(add(from_int(cy), half), o.y);
+                fixed dist2 = add(mul(dxf, dxf), mul(dyf, dyf));
+                if (!found || dist2 < best_dist2) {
+                    best_dist2 = dist2;
+                    best_dxf = dxf;
+                    best_dyf = dyf;
+                    best_fx = cx;
+                    best_fy = cy;
+                    found = true;
+                }
             } else {
                 in[idx] = CELL_EMPTY;
             }
         }
+    }
+
+    if (found) {
+        in[3] = div(best_dxf, from_int(WINDOW_SIZE));
+        in[4] = div(best_dyf, from_int(WINDOW_SIZE));
+        fixed dist = sqrt_fixed(best_dist2);
+        in[5] = div(FIXED_ONE, add(FIXED_ONE, dist));
+        o.food_mem_x = static_cast<int16_t>(best_fx);
+        o.food_mem_y = static_cast<int16_t>(best_fy);
+        o.food_mem_valid = 1;
+    } else {
+        in[3] = 0;
+        in[4] = 0;
+        in[5] = 0;
+        if (o.food_mem_valid) {
+            int mdx = static_cast<int>(o.food_mem_x) - ocx;
+            int mdy = static_cast<int>(o.food_mem_y) - ocy;
+            if (mdx >= -WINDOW_HALF && mdx <= WINDOW_HALF &&
+                mdy >= -WINDOW_HALF && mdy <= WINDOW_HALF) {
+                // Remembered cell is locally observable and has no food now.
+                o.food_mem_valid = 0;
+                o.food_mem_x = 0;
+                o.food_mem_y = 0;
+            }
+        }
+    }
+
+    in[6] = div(from_int(o.age), from_int(MAX_AGE));
+    if (o.food_mem_valid) {
+        fixed mdxf = sub(add(from_int(static_cast<int>(o.food_mem_x)), half), o.x);
+        fixed mdyf = sub(add(from_int(static_cast<int>(o.food_mem_y)), half), o.y);
+        in[7] = div(mdxf, from_int(GRID_W));
+        in[8] = div(mdyf, from_int(GRID_H));
+    } else {
+        in[7] = 0;
+        in[8] = 0;
     }
 
     in[34] = o.prev_out[0];
@@ -163,13 +143,12 @@ void organism_sense(Organism& o, const World& w, fixed in[IN]) noexcept {
     in[40] = sin_fixed(o.heading);
     in[41] = cos_fixed(o.heading);
 
-    // Relative bearing sensors: in[42] = sin(theta_food - heading),
-    // in[43] = cos(theta_food - heading). Zero when no food is visible.
+    // Relative bearing to nearest food currently inside the 5x5 window.
+    // in[42] = sin(theta_food - heading), in[43] = cos(...); zero if none.
     fixed rel_sin = 0;
     fixed rel_cos = 0;
-    fixed food_dist2 = add(mul(best_dxf, best_dxf), mul(best_dyf, best_dyf));
-    if (food_dist2 > 0) {
-        fixed food_dist = sqrt_fixed(food_dist2);
+    if (found) {
+        fixed food_dist = sqrt_fixed(best_dist2);
         if (food_dist > 0) {
             fixed food_dx_unit = div(best_dxf, food_dist);
             fixed food_dy_unit = div(best_dyf, food_dist);
@@ -432,8 +411,9 @@ bool organism_try_reproduce(Organism& parent, World& w, Rng& rng,
         child.history_x[i] = 0;
         child.history_y[i] = 0;
     }
-    child.last_food_dx = 0;
-    child.last_food_dy = 0;
+    child.food_mem_x = 0;
+    child.food_mem_y = 0;
+    child.food_mem_valid = 0;
     genomes[slot] = child_genome;
     orgs[slot] = child;
 
@@ -479,6 +459,9 @@ static bool seed_one_founder(World& w, Organism* orgs, Genome* genomes, Rng& rng
     child.hue = hue;
     child.material = 0;
     child.heading = rng.next_fixed();
+    child.food_mem_x = 0;
+    child.food_mem_y = 0;
+    child.food_mem_valid = 0;
     randomize_genome(genomes[slot], rng);
     for (int k = 0; k < INIT_MUTATIONS; ++k) {
         mutate_genome(genomes[slot], rng);

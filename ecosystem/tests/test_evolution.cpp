@@ -74,10 +74,20 @@ int main() {
         Rng rng;
         rng.seed(99);
         Organism o{};
+        o.food_mem_valid = 1;
+        o.food_mem_x = 11;
+        o.food_mem_y = 12;
+        o.ticks_since_new_cell = 7;
+        o.exploration_events = 3;
         organism_reset(o, w, rng, nullptr, 0);
         CHECK(o.alive);
         CHECK_EQ(o.energy, from_int(100));
         CHECK_EQ(o.food_eaten, 0);
+        CHECK_EQ(o.food_mem_valid, 0);
+        CHECK_EQ(o.food_mem_x, 0);
+        CHECK_EQ(o.food_mem_y, 0);
+        CHECK_EQ(o.ticks_since_new_cell, 0);
+        CHECK_EQ(o.exploration_events, 0);
         CHECK(to_int(o.x) >= 0 && to_int(o.x) < GRID_W);
         CHECK(to_int(o.y) >= 0 && to_int(o.y) < GRID_H);
         CHECK_EQ(w.walls[to_int(o.y) * GRID_W + to_int(o.x)], 0);
@@ -150,10 +160,10 @@ int main() {
     }
 
     {
-        // Relative bearing sensors: heading east, food east -> sin=0, cos=1.
+        // Relative bearing sensors use local 5x5 food only.
         World w;
         clear_world(w);
-        w.food[5 * GRID_W + 10] = 1;
+        w.food[5 * GRID_W + 6] = 1;  // east of (5,5), inside 5x5
         w.food_count = 1;
         Organism o = make_org(5, 5);
         o.heading = 0;
@@ -162,9 +172,9 @@ int main() {
         CHECK(abs_fixed(in[42]) <= 2);
         CHECK(abs_fixed(sub(in[43], FIXED_ONE)) <= 2);
 
-        // Heading north, food north -> sin=0, cos=1.
+        // Heading north, local food north -> sin=0, cos=1.
         clear_world(w);
-        w.food[10 * GRID_W + 5] = 1;
+        w.food[6 * GRID_W + 5] = 1;  // north of (5,5)
         w.food_count = 1;
         Organism o2 = make_org(5, 5);
         o2.heading = FIXED_ONE / 4;
@@ -179,7 +189,7 @@ int main() {
         CHECK(abs_fixed(sub(in[42], FIXED_ONE)) <= 2);
         CHECK(abs_fixed(in[43]) <= 2);
 
-        // No food -> both zero.
+        // No local food -> both zero.
         clear_world(w);
         Organism o4 = make_org(5, 5);
         o4.heading = from_float(0.3f);
@@ -581,7 +591,74 @@ int main() {
     }
 
     {
-        // Food direction memory.
+        // Local food detection, direction/distance and memory update.
+        World w;
+        clear_world(w);
+        w.food[5 * GRID_W + 6] = 1;  // east of (5,5)
+        w.food_count = 1;
+        Organism o = make_org(5, 5);
+        o.heading = 0;
+        fixed in[IN];
+        organism_sense(o, w, in);
+        fixed half = FIXED_ONE / 2;
+        fixed dxf = sub(add(from_int(6), half), o.x);
+        fixed dyf = sub(add(from_int(5), half), o.y);
+        CHECK_EQ(in[3], div(dxf, from_int(WINDOW_SIZE)));
+        CHECK_EQ(in[4], 0);
+        fixed dist1 = sqrt_fixed(add(mul(dxf, dxf), mul(dyf, dyf)));
+        CHECK(abs_fixed(sub(in[5], div(FIXED_ONE, add(FIXED_ONE, dist1)))) <= 1);
+        CHECK_EQ(in[42], 0);
+        CHECK(abs_fixed(sub(in[43], FIXED_ONE)) <= 2);
+        CHECK_EQ(o.food_mem_valid, 1);
+        CHECK_EQ(o.food_mem_x, 6);
+        CHECK_EQ(o.food_mem_y, 5);
+        CHECK_EQ(in[7], div(sub(add(from_int(6), half), o.x), from_int(GRID_W)));
+        CHECK_EQ(in[8], div(sub(add(from_int(5), half), o.y), from_int(GRID_H)));
+
+        // Local direction/distance for a non-axis target inside 5x5.
+        clear_world(w);
+        w.food[6 * GRID_W + 7] = 1;  // (7,6) from (5,5): dx=2, dy=1
+        w.food_count = 1;
+        Organism od = make_org(5, 5);
+        od.heading = 0;
+        organism_sense(od, w, in);
+        CHECK_EQ(in[3], div(from_int(2), from_int(WINDOW_SIZE)));
+        CHECK_EQ(in[4], div(from_int(1), from_int(WINDOW_SIZE)));
+        fixed distd = sqrt_fixed(from_int(5));
+        CHECK(abs_fixed(sub(in[5], div(FIXED_ONE, add(FIXED_ONE, distd)))) <= 1);
+        fixed ux = div(from_int(2), distd);
+        fixed uy = div(from_int(1), distd);
+        CHECK(abs_fixed(sub(in[42], uy)) <= 2);
+        CHECK(abs_fixed(sub(in[43], ux)) <= 2);
+        CHECK_EQ(od.food_mem_x, 7);
+        CHECK_EQ(od.food_mem_y, 6);
+    }
+
+    {
+        // Food outside the 5x5 window is not detected and cannot set memory.
+        World w;
+        clear_world(w);
+        w.food[5 * GRID_W + 8] = 1;  // 3 cells east of (5,5): outside window
+        w.food_count = 1;
+        Organism o = make_org(5, 5);
+        o.heading = 0;
+        fixed in[IN];
+        organism_sense(o, w, in);
+        CHECK_EQ(in[3], 0);
+        CHECK_EQ(in[4], 0);
+        CHECK_EQ(in[5], 0);
+        CHECK_EQ(in[42], 0);
+        CHECK_EQ(in[43], 0);
+        CHECK_EQ(in[7], 0);
+        CHECK_EQ(in[8], 0);
+        CHECK_EQ(o.food_mem_valid, 0);
+        CHECK_EQ(o.food_mem_x, 0);
+        CHECK_EQ(o.food_mem_y, 0);
+    }
+
+    {
+        // Memory persists out of view, vector updates with position, and
+        // an unrelated far food cell cannot overwrite memory.
         World w;
         clear_world(w);
         w.food[5 * GRID_W + 6] = 1;
@@ -589,19 +666,165 @@ int main() {
         Organism o = make_org(5, 5);
         fixed in[IN];
         organism_sense(o, w, in);
-        CHECK(o.last_food_dx > 0);
-        CHECK_EQ(o.last_food_dy, 0);
-        fixed mem_x = o.last_food_dx;
-        fixed mem_y = o.last_food_dy;
+        CHECK_EQ(o.food_mem_valid, 1);
+        CHECK_EQ(o.food_mem_x, 6);
+        CHECK_EQ(o.food_mem_y, 5);
 
-        clear_world(w);
-        w.food[20 * GRID_W + 20] = 1;
+        w.food[5 * GRID_W + 6] = 0;
+        w.food_count = 0;
+        w.food[30 * GRID_W + 30] = 1;  // far outside local window
         w.food_count = 1;
-        o.x = add(from_int(0), FIXED_ONE / 2);
-        o.y = add(from_int(0), FIXED_ONE / 2);
+        fixed half = FIXED_ONE / 2;
+        o.x = add(from_int(20), half);
+        o.y = add(from_int(20), half);
         organism_sense(o, w, in);
-        CHECK_EQ(o.last_food_dx, mem_x);
-        CHECK_EQ(o.last_food_dy, mem_y);
+        CHECK_EQ(o.food_mem_valid, 1);
+        CHECK_EQ(o.food_mem_x, 6);
+        CHECK_EQ(o.food_mem_y, 5);
+        CHECK_EQ(in[3], 0);
+        CHECK_EQ(in[4], 0);
+        CHECK_EQ(in[5], 0);
+        CHECK_EQ(in[42], 0);
+        CHECK_EQ(in[43], 0);
+        fixed exp7 = div(sub(add(from_int(6), half), o.x), from_int(GRID_W));
+        fixed exp8 = div(sub(add(from_int(5), half), o.y), from_int(GRID_H));
+        CHECK_EQ(in[7], exp7);
+        CHECK_EQ(in[8], exp8);
+        CHECK(in[7] < 0);
+        CHECK(in[8] < 0);
+
+        // Moving while target is out of view changes the memory vector.
+        fixed old_in7 = in[7];
+        o.x = add(from_int(22), half);
+        o.y = add(from_int(22), half);
+        organism_sense(o, w, in);
+        CHECK_EQ(o.food_mem_valid, 1);
+        CHECK_EQ(o.food_mem_x, 6);
+        CHECK_EQ(o.food_mem_y, 5);
+        CHECK_EQ(in[7], div(sub(add(from_int(6), half), o.x), from_int(GRID_W)));
+        CHECK_EQ(in[8], div(sub(add(from_int(5), half), o.y), from_int(GRID_H)));
+        CHECK(in[7] != old_in7);
+    }
+
+    {
+        // Returning to an empty remembered cell clears memory.
+        World w;
+        clear_world(w);
+        w.food[5 * GRID_W + 6] = 1;
+        w.food_count = 1;
+        Organism o = make_org(5, 5);
+        fixed in[IN];
+        organism_sense(o, w, in);
+        CHECK_EQ(o.food_mem_valid, 1);
+        CHECK_EQ(o.food_mem_x, 6);
+        CHECK_EQ(o.food_mem_y, 5);
+
+        w.food[5 * GRID_W + 6] = 0;
+        w.food_count = 0;
+        fixed half = FIXED_ONE / 2;
+        o.x = add(from_int(6), half);
+        o.y = add(from_int(5), half);
+        organism_sense(o, w, in);
+        CHECK_EQ(o.food_mem_valid, 0);
+        CHECK_EQ(o.food_mem_x, 0);
+        CHECK_EQ(o.food_mem_y, 0);
+        CHECK_EQ(in[7], 0);
+        CHECK_EQ(in[8], 0);
+    }
+
+    {
+        // Discovering a different local food updates memory coordinates.
+        World w;
+        clear_world(w);
+        w.food[5 * GRID_W + 6] = 1;
+        w.food_count = 1;
+        Organism o = make_org(5, 5);
+        fixed in[IN];
+        organism_sense(o, w, in);
+        CHECK_EQ(o.food_mem_x, 6);
+        w.food[5 * GRID_W + 6] = 0;
+        w.food[5 * GRID_W + 4] = 1;  // west of (5,5), still in window
+        w.food_count = 1;
+        organism_sense(o, w, in);
+        CHECK_EQ(o.food_mem_valid, 1);
+        CHECK_EQ(o.food_mem_x, 4);
+        CHECK_EQ(o.food_mem_y, 5);
+        CHECK(in[3] < 0);
+        CHECK(in[7] < 0);
+    }
+
+    {
+        // No global leak: extra food far outside the 5x5 window must not
+        // change any sensor (with identical local environment and memory).
+        World w1, w2;
+        clear_world(w1);
+        w1.food[5 * GRID_W + 6] = 1;
+        w2 = w1;
+        w1.food[30 * GRID_W + 30] = 1;
+        w1.food_count = 2;
+        w2.food_count = 1;
+        Organism a = make_org(5, 5);
+        a.heading = from_float(0.23f);
+        Organism b = a;
+        fixed ina[IN], inb[IN];
+        organism_sense(a, w1, ina);
+        organism_sense(b, w2, inb);
+        bool all_equal = true;
+        for (int k = 0; k < IN; ++k) if (ina[k] != inb[k]) all_equal = false;
+        CHECK(all_equal);
+        CHECK_EQ(a.food_mem_valid, b.food_mem_valid);
+        CHECK_EQ(a.food_mem_x, b.food_mem_x);
+        CHECK_EQ(a.food_mem_y, b.food_mem_y);
+
+        // Same without local food: far food cannot create/update memory.
+        World w3, w4;
+        clear_world(w3);
+        w3.food[30 * GRID_W + 30] = 1;
+        w3.food_count = 1;
+        w4 = w3;
+        w4.food[30 * GRID_W + 30] = 0;
+        w4.food_count = 0;
+        Organism c = make_org(5, 5);
+        c.heading = from_float(0.41f);
+        Organism d = c;
+        organism_sense(c, w3, ina);
+        organism_sense(d, w4, inb);
+        all_equal = true;
+        for (int k = 0; k < IN; ++k) if (ina[k] != inb[k]) all_equal = false;
+        CHECK(all_equal);
+        CHECK_EQ(c.food_mem_valid, 0);
+        CHECK_EQ(d.food_mem_valid, 0);
+    }
+
+    {
+        // Food memory is cleared at birth.
+        World w;
+        clear_world(w);
+        static Organism orgs[POP_MAX];
+        static Genome genomes[POP_MAX];
+        std::memset(orgs, 0, sizeof(orgs));
+        Rng rng;
+        rng.seed(4321);
+        Genome parent_genome;
+        randomize_genome(parent_genome, rng);
+        Organism parent = make_org(5, 5);
+        parent.id = w.next_id++;
+        parent.energy = add(REPRO_THRESHOLD, from_int(10));
+        parent.food_mem_valid = 1;
+        parent.food_mem_x = 9;
+        parent.food_mem_y = 9;
+        orgs[0] = parent;
+        w.pop_count = 1;
+        bool ok = organism_try_reproduce(orgs[0], w, rng, parent_genome, orgs, genomes);
+        CHECK(ok);
+        int child = -1;
+        for (int i = 1; i < POP_MAX; ++i) if (orgs[i].alive) { child = i; break; }
+        CHECK(child >= 0);
+        if (child >= 0) {
+            CHECK_EQ(orgs[child].food_mem_valid, 0);
+            CHECK_EQ(orgs[child].food_mem_x, 0);
+            CHECK_EQ(orgs[child].food_mem_y, 0);
+        }
     }
 
     {

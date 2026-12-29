@@ -42,6 +42,7 @@ constexpr int kResourceMax = 10;
 constexpr int kWindHalf = 2;
 constexpr int kWindSize = 5;
 static bool g_show_trails = true;
+static bool g_show_food_memory = true;
 static bool g_show_genome_w2 = true;
 static float g_min_weight = 0.20f;
 static int g_initial_tab = -1;
@@ -303,6 +304,23 @@ void render_world() {
 
     draw_selected_trail(dl, view, cell_px);
 
+    // Remembered food location (local perception memory, not actual food).
+    if (g_show_food_memory && view.selected_idx >= 0 && view.brain_food_mem_valid) {
+        float mwx = (static_cast<float>(view.brain_food_mem_x) + 0.5f) * static_cast<float>(CELL_SIZE);
+        float mwy = (static_cast<float>(view.brain_food_mem_y) + 0.5f) * static_cast<float>(CELL_SIZE);
+        float mx = 0.0f, my = 0.0f;
+        map_world_px_to_screen(mwx, mwy, mx, my);
+        float r = cell_px * 2.1f;
+        if (r < 5.0f) r = 5.0f;
+        ImU32 mc = IM_COL32(215, 155, 255, 235);
+        ImVec2 pts[4] = {ImVec2(mx, my - r), ImVec2(mx + r, my), ImVec2(mx, my + r), ImVec2(mx - r, my)};
+        for (int q = 0; q < 4; ++q) {
+            dl->AddLine(pts[q], pts[(q + 1) & 3], mc, 1.8f);
+        }
+        dl->AddLine(ImVec2(mx - r * 0.45f, my), ImVec2(mx + r * 0.45f, my), mc, 1.2f);
+        dl->AddLine(ImVec2(mx, my - r * 0.45f), ImVec2(mx, my + r * 0.45f), mc, 1.2f);
+    }
+
     for (int i = 0; i < VIEW_POP; ++i) {
         const RenderOrg& o = view.orgs[i];
         if (!o.alive) continue;
@@ -447,6 +465,12 @@ static void draw_brain_tab(const RenderView& view) {
                        "Exploration: stagnation %.2f | ticks_since_new %d | events %d",
                        static_cast<double>(view.brain_stagnation),
                        view.brain_ticks_since_new_cell, view.brain_exploration_events);
+    if (view.brain_food_mem_valid) {
+        ImGui::TextColored(ImVec4(0.84f, 0.62f, 1.0f, 1.0f), "Food memory: (%d, %d)",
+                           view.brain_food_mem_x, view.brain_food_mem_y);
+    } else {
+        ImGui::TextColored(col_text_dim(), "Food memory: none");
+    }
 
     if (ImGui::Button("Clear focus")) {
         sel_type = 0; sel_idx = -1;
@@ -522,11 +546,11 @@ static void draw_brain_tab(const RenderView& view) {
     add_row(1, "pos Y", 1);
     add_row(2, "energy", 1);
     add_row(6, "age", 1);
-    add_row(3, "food dx", 2);
-    add_row(4, "food dy", 2);
-    add_row(5, "food closeness", 2);
-    add_row(7, "last food dx", 2);
-    add_row(8, "last food dy", 2);
+    add_row(3, "local food dx", 2);
+    add_row(4, "local food dy", 2);
+    add_row(5, "local food prox", 2);
+    add_row(7, "memory food dx", 2);
+    add_row(8, "memory food dy", 2);
     for (int dy = -kWindHalf; dy <= kWindHalf; ++dy) {
         for (int dx = -kWindHalf; dx <= kWindHalf; ++dx) {
             char nm[24];
@@ -543,8 +567,8 @@ static void draw_brain_tab(const RenderView& view) {
     add_row(39, "material", 4);
     add_row(40, "sin heading", 5);
     add_row(41, "cos heading", 5);
-    add_row(42, "sin bearing", 5);
-    add_row(43, "cos bearing", 5);
+    add_row(42, "local brg sin", 5);
+    add_row(43, "local brg cos", 5);
 
     const float row_h = 14.0f;
     const float header_h = 17.0f;
@@ -981,6 +1005,7 @@ static void draw_overview_tab(const RenderView& view, bool paused, float speed_m
                 static_cast<double>(g_map_zoom));
     if (ImGui::Checkbox("Show trail & explored cells", &g_show_trails)) {}
     ImGui::SameLine();
+    if (ImGui::Checkbox("Food memory marker", &g_show_food_memory)) {}
     if (ImGui::SmallButton("Reset view")) render_map_set_zoom(1.0f);
     ImGui::TextColored(col_text_dim(), "Wheel zoom | RMB/MMB pan | click organism select");
 
@@ -1015,6 +1040,15 @@ static void draw_overview_tab(const RenderView& view, bool paused, float speed_m
         ImGui::PopStyleColor();
         ImGui::Text("Ring exploration events %d", view.brain_exploration_events);
         ImGui::TextColored(col_text_dim(), "events count new cells vs 16-cell ring, not lifetime unique cells");
+        if (view.brain_food_mem_valid) {
+            ImGui::TextColored(ImVec4(0.84f, 0.62f, 1.0f, 1.0f), "Food memory: (%d, %d)",
+                               view.brain_food_mem_x, view.brain_food_mem_y);
+        } else {
+            ImGui::TextColored(col_text_dim(), "Food memory: none");
+        }
+        ImGui::Text("Local food: dx %.2f  dy %.2f  prox %.2f",
+                    static_cast<double>(view.act_in[3]), static_cast<double>(view.act_in[4]),
+                    static_cast<double>(view.act_in[5]));
 
         uint8_t f = view.brain_action_flags;
         ImGui::Text("Last tick:");

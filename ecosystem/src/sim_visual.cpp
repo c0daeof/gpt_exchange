@@ -397,6 +397,9 @@ const RenderView& render_view() {
         v.brain_stagnation = static_cast<float>(st) / 64.0f;
         v.brain_exploration_events = g_sim.orgs[bi].exploration_events;
         v.brain_action_flags = g_sim.last_action_flags[bi];
+        v.brain_food_mem_x = g_sim.orgs[bi].food_mem_x;
+        v.brain_food_mem_y = g_sim.orgs[bi].food_mem_y;
+        v.brain_food_mem_valid = g_sim.orgs[bi].food_mem_valid != 0;
         for (int i = 0; i < VIEW_IN * VIEW_HID; ++i) {
             v.w1[i] = to_float(g_sim.genomes[bi].w1[i]);
         }
@@ -416,6 +419,9 @@ const RenderView& render_view() {
         v.brain_stagnation = 0;
         v.brain_exploration_events = 0;
         v.brain_action_flags = 0;
+        v.brain_food_mem_x = 0;
+        v.brain_food_mem_y = 0;
+        v.brain_food_mem_valid = false;
         for (int i = 0; i < VIEW_IN * VIEW_HID; ++i) v.w1[i] = 0.0f;
         for (int i = 0; i < VIEW_HID * VIEW_OUT; ++i) {
             v.w2[i] = 0.0f;

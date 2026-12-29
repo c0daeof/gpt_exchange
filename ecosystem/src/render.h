@@ -72,6 +72,9 @@ struct RenderView {
     float brain_stagnation;
     int brain_exploration_events;
     uint8_t brain_action_flags;
+    int brain_food_mem_x;
+    int brain_food_mem_y;
+    bool brain_food_mem_valid;
     float w1[VIEW_IN * VIEW_HID];
     float w2[VIEW_HID * VIEW_OUT];
     float w2_genome[VIEW_HID * VIEW_OUT];
