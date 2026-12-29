@@ -5,6 +5,17 @@
 #include "genome.h"
 #include "rng.h"
 
+// Read-only brain snapshot captured once per organism decision in the visual
+// runtime. Captured immediately after sense+forward, before act.
+struct BrainSnapshot {
+    fixed input[IN];
+    fixed hidden[HID];
+    fixed output[OUT];
+    uint16_t organism_id;
+    uint32_t tick;
+    uint8_t valid;
+};
+
 // Model C visualization state: one continuously running main world.
 struct SimState {
     World world;
@@ -60,9 +71,12 @@ struct SimState {
     int trail_sel_head;
 
     int last_act_idx;
+    uint32_t last_act_tick;
+    uint8_t last_act_valid;
     fixed last_in[IN];
     fixed last_h[HID];
     fixed last_out[OUT];
+    BrainSnapshot brain_snaps[POP_MAX];
     uint8_t last_action_flags[POP_MAX];
 };
 

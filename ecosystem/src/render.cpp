@@ -510,6 +510,13 @@ static void draw_brain_tab(const RenderView& view) {
     }
     ImGui::Text("Org #%d   age %d   energy %.1f   food %d", view.brain_id, view.brain_age,
                 static_cast<double>(view.brain_energy), view.brain_food);
+    if (!view.brain_snapshot_valid) {
+        ImGui::TextColored(col_warn(), "No brain snapshot available for this organism yet.");
+        ImGui::TextDisabled("Snapshot is captured after sense+forward before the next decision.");
+        return;
+    }
+    ImGui::TextColored(col_text_dim(), "Brain snapshot: tick %u  (read-only, last decision)",
+                       view.brain_snapshot_tick);
     ImGui::Text("eta %.4f   decay %.4f   plastic |dw2| %.4f",
                 static_cast<double>(view.brain_eta), static_cast<double>(view.brain_decay),
                 static_cast<double>(view.plastic_delta));

@@ -63,16 +63,34 @@ static void update_best() {
     }
 }
 
+static void clear_activation_view() {
+    for (int i = 0; i < IN; ++i) g_sim.last_in[i] = 0;
+    for (int i = 0; i < HID; ++i) g_sim.last_h[i] = 0;
+    for (int i = 0; i < OUT; ++i) g_sim.last_out[i] = 0;
+    g_sim.last_act_idx = -1;
+    g_sim.last_act_tick = 0;
+    g_sim.last_act_valid = 0;
+}
+
+// Read-only: loads the snapshot saved during the last decision. Never calls
+// organism_sense()/forward* and never mutates organisms or world.
 static void update_activations() {
     int idx = g_sim.selected_idx >= 0 ? g_sim.selected_idx : g_sim.best_idx;
-    if (idx < 0 || idx >= POP_MAX || !g_sim.orgs[idx].alive) return;
-    fixed in[IN], out[OUT], h[HID];
-    organism_sense(g_sim.orgs[idx], g_sim.world, in);
-    forward_plastic(g_sim.orgs[idx], g_sim.genomes[idx], in, out, h);
-    for (int i = 0; i < IN; ++i) g_sim.last_in[i] = in[i];
-    for (int i = 0; i < HID; ++i) g_sim.last_h[i] = h[i];
-    for (int i = 0; i < OUT; ++i) g_sim.last_out[i] = out[i];
+    if (idx < 0 || idx >= POP_MAX || !g_sim.orgs[idx].alive) {
+        clear_activation_view();
+        return;
+    }
+    const BrainSnapshot& snap = g_sim.brain_snaps[idx];
+    if (!snap.valid || snap.organism_id != g_sim.orgs[idx].id) {
+        clear_activation_view();
+        return;
+    }
+    for (int i = 0; i < IN; ++i) g_sim.last_in[i] = snap.input[i];
+    for (int i = 0; i < HID; ++i) g_sim.last_h[i] = snap.hidden[i];
+    for (int i = 0; i < OUT; ++i) g_sim.last_out[i] = snap.output[i];
     g_sim.last_act_idx = idx;
+    g_sim.last_act_tick = snap.tick;
+    g_sim.last_act_valid = 1;
 }
 
 static void flush_period() {
@@ -175,6 +193,15 @@ void sim_advance_tick() {
         fixed in[IN], out[OUT], h[HID];
         organism_sense(g_sim.orgs[i], g_sim.world, in);
         forward_plastic(g_sim.orgs[i], g_sim.genomes[i], in, out, h);
+        {
+            BrainSnapshot& snap = g_sim.brain_snaps[i];
+            for (int k = 0; k < IN; ++k) snap.input[k] = in[k];
+            for (int k = 0; k < HID; ++k) snap.hidden[k] = h[k];
+            for (int k = 0; k < OUT; ++k) snap.output[k] = out[k];
+            snap.organism_id = g_sim.orgs[i].id;
+            snap.tick = g_sim.world.tick;
+            snap.valid = 1;
+        }
         fixed mat_before = g_sim.orgs[i].material;
         fixed old_x = g_sim.orgs[i].x;
         fixed old_y = g_sim.orgs[i].y;
@@ -275,7 +302,7 @@ void sim_select_cell(int cx, int cy) {
     if (found != g_sim.selected_idx) {
         g_sim.selected_idx = found;
         reset_sel_trail();
-        g_sim.last_act_idx = -1;
+        update_activations();
     }
 }
 
@@ -283,7 +310,7 @@ void sim_select_clear() {
     if (g_sim.selected_idx != -1) {
         g_sim.selected_idx = -1;
         reset_sel_trail();
-        g_sim.last_act_idx = -1;
+        update_activations();
     }
 }
 
@@ -451,11 +478,15 @@ const RenderView& render_view() {
             v.w2_genome[i] = 0.0f;
         }
     }
-    if (bi >= 0 && g_sim.last_act_idx == bi) {
+    if (bi >= 0 && g_sim.last_act_valid && g_sim.last_act_idx == bi) {
+        v.brain_snapshot_valid = true;
+        v.brain_snapshot_tick = g_sim.last_act_tick;
         for (int i = 0; i < VIEW_IN; ++i) v.act_in[i] = to_float(g_sim.last_in[i]);
         for (int i = 0; i < VIEW_HID; ++i) v.act_h[i] = to_float(g_sim.last_h[i]);
         for (int i = 0; i < VIEW_OUT; ++i) v.act_out[i] = to_float(g_sim.last_out[i]);
     } else {
+        v.brain_snapshot_valid = false;
+        v.brain_snapshot_tick = 0;
         for (int i = 0; i < VIEW_IN; ++i) v.act_in[i] = 0.0f;
         for (int i = 0; i < VIEW_HID; ++i) v.act_h[i] = 0.0f;
         for (int i = 0; i < VIEW_OUT; ++i) v.act_out[i] = 0.0f;

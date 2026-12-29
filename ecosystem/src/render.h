@@ -87,6 +87,8 @@ struct RenderView {
     float brain_stagnation;
     int brain_exploration_events;
     uint8_t brain_action_flags;
+    bool brain_snapshot_valid;
+    uint32_t brain_snapshot_tick;
     int brain_food_mem_x;
     int brain_food_mem_y;
     bool brain_food_mem_valid;

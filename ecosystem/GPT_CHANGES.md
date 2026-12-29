@@ -107,3 +107,23 @@
 - Headless 1M (оптимизированная сборка тех же исходников `/tmp/ecosystem_sim_plants_o2`): 500 периодов; avg_fit 24.05→8.93, avg_lifetime_fit 18.64→6.13, pop last20=115.90 (min 8, max 128; births 70772, deaths 71577, seed_adds 748); растения 39–40 активных; `plant_reseeds` суммарно 1561; `food_cells_grown` 85698; `food_units_consumed` 464921; `food_cells` 1946→~875 (без бесконтрольного накопления); финальные строки показывают истощение/рост/появление новых растений; мгновенного возрождения нет.
 - Визуальная проверка: `/tmp/vis_plants_early2.png` (40 растений в разных районах, 22 GROWING / 18 MATURE, зелёные кластеры, кольца растущих), `/tmp/vis_plants_late.png` (зрелые кластеры, рост/смена), `/tmp/vis_plants_brain.png` (Brain и карта с растениями). Переключатель Show plants отображается в Overview.
 - Ограничения: пищевой баланс в 1M даёт падение avg_fit/снижение food_cells к ~45% старта при сохранении популяции и размножения; параметры не тюнились без отдельной необходимости; ESP32-S3 не портирован; Windows exe не запускались на реальной Windows. Коммит не создавался.
+
+## 2026-12-29 — Task 10.1: Brain Snapshot & Read-Only Visualization
+
+**Изменённые файлы:**
+- `src/sim_visual.h` — добавлены `struct BrainSnapshot` (`input[IN]`, `hidden[HID]`, `output[OUT]`, `organism_id`, `tick`, `valid`) и `BrainSnapshot brain_snaps[POP_MAX]` в `SimState` (визуальный runtime; Organism/Genome не изменялись), `last_act_tick`, `last_act_valid`.
+- `src/sim_visual.cpp` — сохранение snapshot для каждого организма сразу после `organism_sense()` + `forward_plastic()` и до `organism_act()`; `update_activations()` переписана на чтение snapshot с проверкой индекса, `valid` и совпадения `organism_id` (reused slot защищён); полное удаление `organism_sense()`/`forward_plastic()` из `update_activations()`; очистка Brain-массивов при отсутствии/несовпадении снимка; `sim_select_cell`/`sim_select_clear` сразу загружают снимок выбранного/best без ожидания тика.
+- `src/render.h` — в `RenderView` добавлены `brain_snapshot_valid`, `brain_snapshot_tick`.
+- `src/render.cpp` — в Brain отображается «Brain snapshot: tick N (read-only, last decision)»; при отсутствии корректного снимка показывается сообщение и старые активации не показываются.
+- `tests/test_brain_snapshot.cpp` — новый тест-набор (570 проверок): создание snapshot, совпадение с независимо вычисленными input/hidden/output, id/tick, загрузка при выборе/переключении организма, отсутствие использования старого snapshot в reused slot, очистка при отсутствии снимка, побайтовая неизменность SimState при повторных чтениях RenderView, неизменность мира/организмов/генома/RNG/snapshot при смене выбора (отсутствие повторного sense/forward), детерминизм одинакового seed.
+- `CMakeLists.txt` — новая цель/тест `test_brain_snapshot`.
+- `MASTER_PROMPT.md`, `GPT_CHANGES.md` — обновлены.
+
+**Результат проверки:**
+- `cmake --build --preset linux-debug` — успешно, 0 ошибок/предупреждений.
+- `ctest --test-dir build/linux-debug --output-on-failure` — **8/8 passed** (`test_brain_snapshot` 570/570, `test_evolution` 285/285, `test_world` 100/100, `test_model_c` 54/54, остальные без регрессий).
+- `grep` по `src/sim_visual.cpp`: `organism_sense`/`forward_plastic` вызываются только в `sim_advance_tick()` (194–195), не в `update_activations()`/визуальном коде.
+- Headless-результат 1M тиков (оптимизированная сборка) побайтно совпал с результатом до изменения: sha256 `/tmp/sim_plants.csv` == `/tmp/sim_snapshot_headless.csv` (`590666...f4cf`).
+- `cmake --build --preset windows-cross` — успешно; `dist_check: OK (6 files, ecosystem_sim.exe;ecosystem_vis.exe imports verified)`.
+- Визуально: `/tmp/vis_snapshot_brain.png` — Brain показывает `Brain snapshot: tick 201 (read-only, last decision)` и реальные сохранённые активации; снимок синхронизирован с симуляцией.
+- Ограничения: ESP32-S3 не портирован; Windows exe не запускались на реальной Windows; коммит не создавался.

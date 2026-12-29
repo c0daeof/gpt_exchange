@@ -116,6 +116,13 @@ if(UNIX)
     target_link_libraries(test_evolution PRIVATE m)
 endif()
 add_test(NAME test_evolution COMMAND test_evolution)
+add_executable(test_brain_snapshot tests/test_brain_snapshot.cpp src/sim_visual.cpp ${SIM_SOURCES})
+target_include_directories(test_brain_snapshot PRIVATE src)
+target_compile_options(test_brain_snapshot PRIVATE -Wall -Wextra -Wpedantic)
+if(UNIX)
+    target_link_libraries(test_brain_snapshot PRIVATE m)
+endif()
+add_test(NAME test_brain_snapshot COMMAND test_brain_snapshot)
 
 # --- dist/ (self-contained Windows output) ---
 set(DIST_DIR "${CMAKE_CURRENT_SOURCE_DIR}/dist")

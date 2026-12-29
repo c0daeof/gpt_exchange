@@ -85,7 +85,17 @@ cross-compile), финиш — ESP32-S3.
   stagnation), переключатель Show trail; активность исследования также
   показана stagnation-баром и цветом кольца; память о еде отображается
   фиолетовым diamond/crosshair на карте (не путать с реальной зелёной
-  едой), переключатель Food memory marker. Растения (переключатель Show
+  едой), переключатель Food memory marker. Brain отображает реальный
+  снимок последнего решения (Brain Snapshot): input/hidden/output
+  сохраняются для каждого организма сразу после organism_sense() и
+  forward_plastic(), до organism_act(); в SimState визуального рантайма
+  лежит фиксированный массив снимков (input/hidden/output, organism_id,
+  tick, valid). update_activations() только читает снимок по выбранному/
+  лучшему слоту с проверкой valid, индекса и совпадения organism_id,
+  без повторного organism_sense()/forward_plastic(); при смене выбора
+  снимок подхватывается сразу, при отсутствии/несовпадении массивы Brain
+  очищаются и показывается отсутствие снимка; в Brain выводится тик
+  снимка Растения (переключатель Show
   plants): SEED — маленькая светлая точка, GROWING — мягкая зелёная
   подсветка/кольцо текущего радиуса, MATURE — обычный кластер с тонкой
   границей, DEPLETED — временный серый X; в Overview показаны активные
@@ -100,10 +110,12 @@ cross-compile), финиш — ESP32-S3.
   plant_depleted, food_cells, food_units, plant_reseeds, food_cells_grown,
   food_units_consumed). Периодные счётчики reseeds/grown/consumed
   сбрасываются после каждой строки CSV.
-- Тесты: 7/7 (`test_fixed, test_rng, test_world, test_brain, test_model_c,
-  test_plasticity, test_evolution`), test_world 100/100 (включая 20+
-  проверок растений/роста/истощения/распространения/детерминизма),
-  test_evolution 285/285, test_model_c 100k, test_brain 14/14.
+- Тесты: 8/8 (`test_fixed, test_rng, test_world, test_brain, test_model_c,
+  test_plasticity, test_evolution, test_brain_snapshot`), test_world
+  100/100, test_evolution 285/285, test_brain_snapshot 570/570 (snapshot
+  content/id/tick, выбор/переключение, reused slot, отсутствие снимка,
+  read-only повторное чтение, отсутствие пересчёта сенсоров/сети,
+  детерминизм), test_model_c 100k, test_brain 14/14.
 - Windows cross-compile: `dist/` = `ecosystem_sim.exe` + `ecosystem_vis.exe` +
   SDL3.dll + libgcc_s_seh-1.dll + libstdc++-6.dll + libwinpthread-1.dll
   (6 файлов), `dist_check` OK.
@@ -1009,5 +1021,22 @@ cmake --build --preset windows-cross   # заполняет dist/ и запус�
   visual early/late/brain screenshots /tmp/vis_plants_early2.png,
   /tmp/vis_plants_late.png, /tmp/vis_plants_brain.png; ctest7/7;
   windows-cross dist_check OK.
+- Task 10.1 Brain Snapshot & Read-Only Visualization: в sim_visual.h
+  добавлен BrainSnapshot {input[IN], hidden[HID], output[OUT],
+  organism_id, tick, valid} и массив brain_snaps[POP_MAX] в SimState
+  (только visual runtime, Organism/Genome не менялись); в sim_advance_tick
+  снимок сохраняется сразу после organism_sense + forward_plastic ДО
+  organism_act. update_activations переписана: только поиск выбранного/
+  best слота, проверка индекса/valid/совпадения organism_id (защита от
+  reused slot) и копирование snapshot в last_in/h/out + last_act_tick;
+  organism_sense/forward_plastic из неё удалены. sim_select_cell/clear
+  вызывают update_activations сразу (без ожидания тика); при отсутствии/
+  несовпадении снимка last-массивы и RenderView-активации очищаются.
+  RenderView: brain_snapshot_valid/brain_snapshot_tick; Brain выводит
+  "Brain snapshot: tick N (read-only, last decision)" или сообщение об
+  отсутствии снимка. Добавлен test_brain_snapshot (570/570), ctest 8/8;
+  headless 1M O2 побайтно идентичен до/после (sha256 совпал); windows-cross
+  dist_check OK; визуально /tmp/vis_snapshot_brain.png (tick 201 = последний
+  decision, значения не пересчитываются). Документация обновлена.
 Следующий шаг: ждать команду (фаза 4 — порт на ESP32-S3)
 Известные проблемы: реальный запуск Windows-exe не проверен; <cstdlib> конфликтует с fixed div; не включать в файлах с fixed.h; модель C требует INIT_MUTATIONS=700 для bootstrap (иначе 0 рождений); B-fix: pop avg last20 ~20.3 (близко к нижней границе 20), births≈deaths; patch.count уменьшается при поедании; Эксперимент tanh (неудачный): sat% 94.2% → 96.3% (не решает 45°), avg_fit 20.5 → 15.5 (−25%). Откачено. 45° — эволюционный оптимум для простого мира, не баг. tanh_fixed оставлен в fixed.h как неиспользуемая утилита; зрение 5x5+prev_out: sat_pct стал 100%, avg_fit 19.1 (-7%), pop 20.65; digging/dig-fix: avg_material last10=0; caves: без инвентаря стены сносились за 2 периода; inventory2+build: dig и build используются (avg_material L10 0.044, avg_builds L10 33.96), avg_fit 30.12, pop avg20 13.15; food resource 1..5 + respawn + drop_material: avg_fit 157.1, avg_material L10 0.699, avg_builds L10 238.7, pop залип в 64 (POP_MAX); big world 320x172 CA54→52 + food2000 + build0.5 + maxwalls65: main seed всё ещё коллапсирует (pop10.95, fit29.7→13.4, seeds1072, builds274), test seed наоборот залипает в POP_MAX (127.8, fit растёт 59→63); sat100%/хаотичный dig-build — корень проблемы
