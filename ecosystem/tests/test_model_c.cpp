@@ -65,7 +65,7 @@ int main() {
         CHECK(child_slot >= 0);
         if (child_slot >= 0) {
             const Organism& child = orgs[child_slot];
-            CHECK_EQ(child.age, 0);
+            CHECK_EQ(child.age, 0u);
             CHECK_EQ(child.energy, REPRO_CHILD_ENERGY);
             CHECK_EQ(child.hue, parent.hue);
             CHECK_EQ(child.material, 0);
@@ -311,7 +311,7 @@ int main() {
                 update_plasticity(orgs[i], genomes[i], step_reward(orgs[i], ate), h, out);
                 if (!orgs[i].alive) continue;
                 orgs[i].age++;
-                if (orgs[i].age >= MAX_AGE) {
+                if (ENABLE_AGE_DEATH && orgs[i].age >= MAX_AGE) {
                     orgs[i].alive = false;
                     orgs[i].death_tick = w.tick;
                     continue;
@@ -380,7 +380,75 @@ int main() {
         CHECK(mean_age > 0.0);
         CHECK(mean_age < static_cast<double>(MAX_AGE));
         CHECK(repro_frac > 0.05);
+        CHECK_EQ(w.pop_count, world_count_pop(orgs, POP_MAX));
         CHECK(repro_frac < 0.50);
+    }
+
+
+    {
+        // Organism id allocation must skip zero at uint16_t wrap so that
+        // world.pop_count stays consistent with the actual alive count.
+        World w{};
+        clean_world(w);
+        static Organism orgs[POP_MAX];
+        static Genome genomes[POP_MAX];
+        std::memset(orgs, 0, sizeof(orgs));
+        std::memset(genomes, 0, sizeof(genomes));
+        Rng rng;
+        rng.seed(777u);
+        w.next_id = 65535;
+        world_seed_minimum(w, orgs, genomes, rng, POP_MAX);
+        CHECK_EQ(w.pop_count, POP_MIN);
+        CHECK_EQ(w.pop_count, world_count_pop(orgs, POP_MAX));
+        bool ids_ok = true;
+        int victim = -1;
+        for (int i = 0; i < POP_MAX; ++i) {
+            if (!orgs[i].alive) continue;
+            if (orgs[i].id == 0) ids_ok = false;
+            if (victim < 0) victim = i;
+        }
+        CHECK(ids_ok);
+        CHECK(victim >= 0);
+        if (victim >= 0) {
+            orgs[victim].alive = false;
+            world_reap_dead(w, orgs, POP_MAX);
+            CHECK_EQ(w.pop_count, world_count_pop(orgs, POP_MAX));
+            CHECK_EQ(w.pop_count, POP_MIN - 1);
+            w.next_id = 65535;
+            world_seed_minimum(w, orgs, genomes, rng, POP_MAX);
+            CHECK_EQ(w.pop_count, world_count_pop(orgs, POP_MAX));
+            CHECK_EQ(w.pop_count, POP_MIN);
+            for (int i = 0; i < POP_MAX; ++i) {
+                if (orgs[i].alive && orgs[i].id == 0) ids_ok = false;
+            }
+            CHECK(ids_ok);
+        }
+
+        // Reproduction path at id wrap too.
+        World w2{};
+        clean_world(w2);
+        std::memset(orgs, 0, sizeof(orgs));
+        std::memset(genomes, 0, sizeof(genomes));
+        rng.seed(778u);
+        Genome parent_genome;
+        randomize_genome(parent_genome, rng);
+        Organism parent{};
+        parent.alive = true;
+        parent.id = 1;
+        parent.x = add(from_int(5), FIXED_ONE / 2);
+        parent.y = add(from_int(5), FIXED_ONE / 2);
+        parent.energy = add(REPRO_THRESHOLD, from_int(10));
+        orgs[0] = parent;
+        w2.pop_count = 1;
+        w2.next_id = 65535;
+        bool ok = organism_try_reproduce(orgs[0], w2, rng, parent_genome, orgs, genomes);
+        CHECK(ok);
+        CHECK_EQ(w2.pop_count, 2);
+        CHECK_EQ(w2.pop_count, world_count_pop(orgs, POP_MAX));
+        int child = -1;
+        for (int i = 1; i < POP_MAX; ++i) if (orgs[i].alive) { child = i; break; }
+        CHECK(child >= 0);
+        if (child >= 0) CHECK(orgs[child].id != 0);
     }
 
     TEST_SUMMARY();

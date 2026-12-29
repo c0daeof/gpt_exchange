@@ -43,7 +43,7 @@ void organism_reset(Organism& o, World& w, Rng& rng,
     o.food_mem_y = 0;
     o.food_mem_valid = 0;
     o.death_tick = 0;
-    o.id = w.next_id++;
+    o.id = world_alloc_organism_id(w);
     o.age = 0;
     for (int i = 0; i < OUT; ++i) o.prev_out[i] = 0;
     o.material = 0;
@@ -397,7 +397,7 @@ bool organism_try_reproduce(Organism& parent, World& w, Rng& rng,
     child.ticks_since_new_cell = 0;
     child.exploration_events = 0;
     child.alive = true;
-    child.id = w.next_id++;
+    child.id = world_alloc_organism_id(w);
     child.death_tick = 0;
     child.reward_ema = 0;
     child.material = 0;
@@ -455,7 +455,7 @@ static bool seed_one_founder(World& w, Organism* orgs, Genome* genomes, Rng& rng
     child.ticks_since_new_cell = 0;
     child.exploration_events = 0;
     child.alive = true;
-    child.id = w.next_id++;
+    child.id = world_alloc_organism_id(w);
     child.age = 0;
     child.death_tick = 0;
     child.hue = hue;

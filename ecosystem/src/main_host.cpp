@@ -90,7 +90,7 @@ int main() {
                 continue;
             }
             orgs[i].age++;
-            if (orgs[i].age >= MAX_AGE) {
+            if (ENABLE_AGE_DEATH && orgs[i].age >= MAX_AGE) {
                 orgs[i].alive = false;
                 orgs[i].death_tick = w.tick;
                 orgs[i].death_food_eaten = orgs[i].food_eaten;

@@ -362,12 +362,18 @@ int main() {
     }
 
     {
-        // 10.2: age death also invalidates snapshot.
+        // 10.3 experiment: MAX_AGE no longer kills; age keeps growing and
+        // snapshot stays valid while energy is sufficient.
         setup_single_org(4343u);
         SimState& s = sim_state();
         s.orgs[0].age = MAX_AGE - 1;
+        s.orgs[0].energy = from_int(80);
         sim_advance_tick();
-        CHECK(!s.brain_snaps[0].valid);
+        CHECK(s.orgs[0].alive);
+        CHECK(s.orgs[0].age >= MAX_AGE);
+        CHECK(s.brain_snaps[0].valid);
+        CHECK_EQ(s.brain_snaps[0].organism_id, 42);
+        CHECK_EQ(s.brain_snaps[0].tick, 1u);
     }
 
     {

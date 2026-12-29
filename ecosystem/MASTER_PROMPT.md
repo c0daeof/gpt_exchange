@@ -31,8 +31,11 @@ cross-compile), финиш — ESP32-S3.
   сопоставим с начальными кластерами (~1850–1950 клеток), FOOD_MAX=4000;
   истории посещённых клеток.
 - Модель C (непрерывное размножение): рождение при энергии
-  REPRO_THRESHOLD=114 (REPRO_COST=15, ребёнок 60), смерть от энергии/возраста
-  (MAX_AGE=5000), POP_MAX=128, POP_MIN=8, POP_INITIAL=64,
+  REPRO_THRESHOLD=114 (REPRO_COST=15, ребёнок 60), смерть от энергии;
+  возрастная смерть управляется `AGE_DEATH_MODE` (по умолчанию 1:
+  0=MAX_AGE 5000, 1=отключена/только энергия, 2=MAX_AGE 20000;
+  `ENABLE_AGE_DEATH = (AGE_DEATH_MODE != 1)`); возраст продолжает расти
+  (uint32), POP_MAX=128, POP_MIN=8, POP_INITIAL=64,
   GENERATION_PERIOD=2000, TOTAL_TICKS=1000000. Модули модели A
   (`evolution.h/.cpp`) сохранены и покрыты тестами, но основной рантайм —
   модель C.
@@ -117,11 +120,11 @@ cross-compile), финиш — ESP32-S3.
   сбрасываются после каждой строки CSV.
 - Тесты: 8/8 (`test_fixed, test_rng, test_world, test_brain, test_model_c,
   test_plasticity, test_evolution, test_brain_snapshot`), test_world
-  100/100, test_evolution 285/285, test_brain_snapshot 589/589 (snapshot
+  100/100, test_evolution 285/285, test_brain_snapshot 593/593, test_model_c 69/69 (snapshot
   content/id/tick, w2_plastic согласованность до/после plasticity,
-  выбор/переключение, death/reused slot invalidation, отсутствие снимка,
-  read-only повторное чтение, отсутствие пересчёта сенсоров/сети,
-  детерминизм), test_model_c 100k, test_brain 14/14.
+  выбор/переключение, energy death/reused slot invalidation, отсутствие
+  снимка, read-only повторное чтение, отсутствие пересчёта сенсоров/сети,
+  детерминизм; отдельно проверено выживание при возрасте >= MAX_AGE), test_model_c 100k, test_brain 14/14.
 - Windows cross-compile: `dist/` = `ecosystem_sim.exe` + `ecosystem_vis.exe` +
   SDL3.dll + libgcc_s_seh-1.dll + libstdc++-6.dll + libwinpthread-1.dll
   (6 файлов), `dist_check` OK.
@@ -184,6 +187,8 @@ C++17, без ESP-IDF и без STL-контейнеров в hot-path (толь
 ## АКТУАЛЬНЫЕ КОНСТАНТЫ (значения по умолчанию, не менять без просьбы)
 GRID_W=320, GRID_H=172, CELL_SIZE=2, GRID_PX=640, GRID_PY=344
 WINDOW_W=1400, WINDOW_H=620, GRID_X=10, GRID_Y=10, PANEL_W=500
+AGE_DEATH_MODE=1 (0=MAX_AGE5000,1=energy-only,2=MAX_AGE20000;
+ENABLE_AGE_DEATH=(AGE_DEATH_MODE!=1))
 POP_MAX=128, POP_MIN=8, POP_INITIAL=64, POP=32 (legacy model A),
 EPISODE_TICKS=500 (legacy)
 IN=46, HID=32, OUT=5; sizeof(Genome)=6684
@@ -1056,5 +1061,65 @@ cmake --build --preset windows-cross   # заполняет dist/ и запус�
   reproduction reuse slot + child no snapshot; read-only/determinism);
   ctest 8/8; windows-cross dist_check OK; headless 1M CSV sha256
   побайтно совпал до/после (590666...f4cf); визуально Brain с tick 201.
+- Task 10.3 Energy-Only Mortality Experiment: в config.h добавлен
+  переключатель ENABLE_AGE_DEATH=false (вернуть поведение = true);
+  смерть по возрасту отключена в main_host.cpp и sim_visual.cpp (и в
+  ручном цикле test_model_c); смерть от энергии без изменений; Organism.age
+  расширен uint16->uint32 для непрерывного роста без переполнения;
+  sensor возраста/метрики используют age как раньше. Тест 10.2 в
+  test_brain_snapshot заменён на проверку выживания при age>=MAX_AGE с
+  достаточной энергией (snapshot остаётся valid), energy death по-прежнему
+  инвалидирует snapshot; test_brain_snapshot 593/593, test_model_c 69/69; ctest 8/8 (включая
+  test_model_c 100k); windows-cross dist_check OK; Viewer запущен
+  (/tmp/vis_energyonly.png). Headless 1M O2: sha изменился ожидаемо
+  (было 590666...f4cf, стало a6a687...ee38): avg_age L20 1062.7->1949.4
+  (max avg_age 2717.5->11581.0), avg_fit L20 11.08->22.49, avg_lifetime_fit
+  6.456->7.430, pop L20 115.9->127.9, seed_adds total748->191, births
+  70772->77339, deaths71577->77467; энергия остаётся причиной смертности.
+- Task 10.4 Genetic Diversity Comparison (same seed=1000/world, RNG=12345, 1M ticks; only ENABLE_AGE_DEATH differs; harness computed hashes of all inherited Genome fields):
+  last20k avg / final: alive ON 114.41/7 vs OFF 126.92/127; unique genomes 107.90/7 vs 127.00/127; top-genome share 0.0224/0.1429 vs 0.0079/0.0079; genomes with >1 organism 0 both;parent genotypes giving offspring last20k/full ON 260/10803 vs OFF 187/9685; avg age 996.19/1146.57 vs 1959.81/3065.46; avg fitness 9.903/0.143 vs 24.195/35.780; births/deaths last20k ON1619/1746 OFF1539/1539, full ON70772/71577 OFF77339/77467; seed_adds ON748 OFF191. Dynamics mostly 128 unique; crashes ON at350k(123),400k(92),750k(8),1M(7); OFF at150k(8),500k(8),650k(8), final127. Conclusion: in last20k/final diversity lower with age death OFF, but mostly 1 unique genome per organism; no duplicate genotype >1 observed (mutation rate). CSV files: /tmp/headless_age_death_on.csv, /tmp/headless_age_death_off.csv (both reproducible by sha256); harness outputs /tmp/diversity_on.txt, /tmp/diversity_off.txt; no code/mechanics changed; ctest 8/8 from prior build; no commit.
+- Task 10.5 Population Stability & Age Mortality Experiment:
+  * Root cause pop_count drift: `World.next_id` is uint16_t; after 65535
+    births it wrapped to 0, and id=0 is sentinel for empty/reaped slot;
+    alive organisms with id=0 were skipped by world_reap_dead's
+    `id !=0` decrement, so pop_count exceeded actual alive by 1.
+    Fixed via `world_alloc_organism_id(World&)` (normalizes next_id
+    never to assign 0; used in organism_reset, reproduction, seed_one_founder);
+    no birth/death mechanics changed. Test added in test_model_c
+    (wrap next_id=65535/0 for seed_minimum + reproduction + death/reap,
+    pop_count == world_count_pop; integration assert at end); actual
+    alive==pop_count every tick in all 3 runs (mismatch_ticks=0).
+  * Added config `AGE_DEATH_MODE` (default 1): 0=MAX_AGE5000 (on),
+    1=energy-only (off), 2=MAX_AGE20000 (on); `MAX_AGE` derived
+    (20000 only mode2), `ENABLE_AGE_DEATH=(mode!=1)`.
+  * Experiment 3 modes same seed world1000/RNG12345 1M ticks:
+    mode0 (age death 5k): final alive/pop 128, avg_age_all 1037.9,
+    max_age_seen 4999, final avg_fit 15.0, avg_lifetime_fit 6.655,
+    avg_death_age 1438.5, births71432 deaths72092 (energy70134/age1958),
+    seed_adds724, final_unique128 top_frac0.00781, min_pop8@55863;
+    raw crash intervals 92, coalesced episodes 27 (10k gap).
+    mode1 (energy-only): final128, avg_age_all2546.3, max_age_seen114407,
+    final avg_fit19.109, avg_lifetime_fit7.259, avg_death_age1565.7,
+    births77795 deaths77922 (all energy), seed_adds191, unique128
+    top0.00781, min_pop8@53178; raw crashes13, episodes4.
+    mode2 (MAX_AGE20k): final127, avg_age_all1725.4, max_age_seen19999,
+    final avg_fit15.402, avg_lifetime_fit7.079, avg_death_age1543.5,
+    births72335 deaths72759 (energy72569/age190), seed_adds487,
+    unique127 top0.00787, min_pop8@31235; raw crashes52, episodes12.
+    All 3 modes reproducible (same sha per mode twice):
+    mode0 91ecd32c...99da5, mode1 51cbea74...c55d2, mode2 b5d64a94...9bf9e.
+    Outputs: /tmp/headless_mode{0,1,2}.csv, /tmp/periods_mode{0,1,2}.csv,
+    /tmp/crashes_mode*.csv, /tmp/crash_episodes_mode*.csv,
+    /tmp/task105_dynamics.svg; harness /tmp/task105_exp.cpp compiled per
+    mode from temp src copy; summary_mode*.txt.
+    Conclusion: most stable population mode1 (energy-only): avg alive
+    122.4/128 vs 103.1 (mode0) vs112.4 (mode2), fewest crashes 13 raw/4
+    episodes vs 92/27 and 52/12; age deaths tiny share (2.7% mode0,
+    0.26% mode2), crashes overwhelmingly energy deaths (e.g 17.7k energy
+    vs1.96k age mode0); increasing MAX_AGE to20k only partially improves
+    over5k, not as good as disabling age death; genetic uniqueness ~1
+    per organism all modes (0 multi-genotype, top frac ~0.78% except
+    transient drops at crashes). ctest 8/8 (test_model_c69/69); Linux/+Windows
+    cross dist_check OK.
 Следующий шаг: ждать команду (фаза 4 — порт на ESP32-S3)
 Известные проблемы: реальный запуск Windows-exe не проверен; <cstdlib> конфликтует с fixed div; не включать в файлах с fixed.h; модель C требует INIT_MUTATIONS=700 для bootstrap (иначе 0 рождений); B-fix: pop avg last20 ~20.3 (близко к нижней границе 20), births≈deaths; patch.count уменьшается при поедании; Эксперимент tanh (неудачный): sat% 94.2% → 96.3% (не решает 45°), avg_fit 20.5 → 15.5 (−25%). Откачено. 45° — эволюционный оптимум для простого мира, не баг. tanh_fixed оставлен в fixed.h как неиспользуемая утилита; зрение 5x5+prev_out: sat_pct стал 100%, avg_fit 19.1 (-7%), pop 20.65; digging/dig-fix: avg_material last10=0; caves: без инвентаря стены сносились за 2 периода; inventory2+build: dig и build используются (avg_material L10 0.044, avg_builds L10 33.96), avg_fit 30.12, pop avg20 13.15; food resource 1..5 + respawn + drop_material: avg_fit 157.1, avg_material L10 0.699, avg_builds L10 238.7, pop залип в 64 (POP_MAX); big world 320x172 CA54→52 + food2000 + build0.5 + maxwalls65: main seed всё ещё коллапсирует (pop10.95, fit29.7→13.4, seeds1072, builds274), test seed наоборот залипает в POP_MAX (127.8, fit растёт 59→63); sat100%/хаотичный dig-build — корень проблемы

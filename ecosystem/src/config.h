@@ -118,7 +118,12 @@ constexpr int WALL_RAY_LEN_LEGACY = 3;  // legacy, not used (replaced by 5x5 win
 constexpr int POP_MAX = 128;
 constexpr int POP_MIN = 8;
 constexpr int POP_INITIAL = 64;
-constexpr int MAX_AGE = 5000;
+// Task 10.5 age-mortality experiment switch:
+// 0 = original age death (MAX_AGE=5000), 1 = disabled (energy-only),
+// 2 = extended age death (MAX_AGE=20000). Change this one value + rebuild.
+constexpr int AGE_DEATH_MODE = 1;
+constexpr int MAX_AGE = (AGE_DEATH_MODE == 2) ? 20000 : 5000;
+constexpr bool ENABLE_AGE_DEATH = (AGE_DEATH_MODE != 1);
 constexpr int INIT_MUTATIONS = 5;  // founder diversity bootstrap (model C)
 constexpr int GENERATION_PERIOD = 2000;
 constexpr int SHOWCASE_DURATION = 500;    // UNUSED: showcase removed

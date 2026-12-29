@@ -247,7 +247,7 @@ void sim_advance_tick() {
             continue;
         }
         g_sim.orgs[i].age++;
-        if (g_sim.orgs[i].age >= MAX_AGE) {
+        if (ENABLE_AGE_DEATH && g_sim.orgs[i].age >= MAX_AGE) {
             g_sim.orgs[i].alive = false;
             g_sim.orgs[i].death_tick = g_sim.world.tick;
             g_sim.orgs[i].death_food_eaten = g_sim.orgs[i].food_eaten;

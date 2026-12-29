@@ -145,3 +145,179 @@
 - `cmake --build --preset windows-cross` — успешно; `dist_check: OK (6 files, ecosystem_sim.exe;ecosystem_vis.exe imports verified)`.
 - Визуально проверено (`/tmp/vis_snapshot_weights.png`): Brain показывает «Brain snapshot: tick 201 (read-only, last decision)» и сохранённые веса/активации.
 - Ограничения: ESP32-S3 не портирован; Windows exe не запускались на реальной Windows; коммит не создавался.
+
+## 2026-12-29 — Task 10.3: Energy-Only Mortality Experiment
+
+**Изменённые файлы:**
+- `src/config.h` — добавлен быстрый переключатель эксперимента `ENABLE_AGE_DEATH = false` (true возвращает смерть от MAX_AGE).
+- `src/organism.h` — `Organism.age` расширен с `uint16_t` до `uint32_t` (возраст продолжает расти без переполнения; Genome/поведение не менялись).
+- `src/main_host.cpp`, `src/sim_visual.cpp` — ветка смерти `age >= MAX_AGE` выполнена под `if (ENABLE_AGE_DEATH && ...)`; смерть от энергии не изменена.
+- `tests/test_model_c.cpp` — ручной цикл интеграции также использует `ENABLE_AGE_DEATH`; исправлен warning sign-compare `CHECK_EQ(child.age, 0u)`.
+- `tests/test_brain_snapshot.cpp` — проверка смерти по возрасту заменена на проверку: организм с достаточной энергией переживает `MAX_AGE`, возраст растёт, Brain Snapshot остаётся valid; energy death по-прежнему инвалидирует snapshot (593/593).
+- `MASTER_PROMPT.md`, `GPT_CHANGES.md` — обновлены.
+
+**Результат проверки:**
+- `cmake --build --preset linux-debug` — успешно, 0 ошибок/предупреждений.
+- `ctest --test-dir build/linux-debug --output-on-failure` — **8/8 passed** (`test_brain_snapshot` 593/593; `test_model_c` 54/54; `test_evolution` 285/285; `test_world` 100/100; `test_brain` 14/14).
+- `cmake --build --preset windows-cross` — успешно; `dist_check: OK (6 files, ecosystem_sim.exe;ecosystem_vis.exe imports verified)`.
+- Viewer запущен: `/tmp/vis_energyonly.png` (Brain snapshot отображается корректно).
+- Headless 1M O2 до/после (ожидаемо различается):
+  - до: sha256 `5906662386209e46b08141273e1107dcf7c0ec61bfdcef6d39ecbe4ff223f4cf`
+  - после: sha256 `a6a6876a4b6d23f676b41946fcb5051211800e3e6ba271b7a37ef8c7a408ee38`
+  - avg_age L20 1062.67→1949.36 (max avg_age 2717.5→11581.0 — возраст превышает MAX_AGE=5000);
+  - avg_fit L20 11.08→22.49; avg_lifetime_fit 6.456→7.430; pop L20 115.9→127.9;
+  - seed_adds total 748→191; births 70772→77339; deaths 71577→77467.
+- Ограничения: ESP32-S3 не портирован; Windows exe не запускались на реальной Windows; коммит не создавался.
+
+## 2026-12-29 — Task 10.4: Genetic Diversity Comparison (ENABLE_AGE_DEATH true vs false)
+
+**Условия эксперимента:**
+- Одинаковый seed/начальные условия/параметры/1,000,000 тиков; отличие только `ENABLE_AGE_DEATH` (ON=true, OFF=false, текущее значение).
+- Временный harness `/tmp/diversity_exp.cpp` (не в репозитории) с копией цикла main_host и подсчётом геномного разнообразия по FNV-хэшу ВСЕХ наследуемых полей Genome (w1, b1, w2, b2, eta, decay); для последних 20,000 тиков и финального состояния; параллельно сняты headless CSV для обоих реальных режимов.
+- Файлы результатов: `/tmp/headless_age_death_off.csv`, `/tmp/headless_age_death_on.csv`, `/tmp/diversity_off.txt`, `/tmp/diversity_on.txt`.
+
+**Результаты (последние 20,000 тиков / итоговое состояние):**
+
+| Показатель | ENABLE_AGE_DEATH=true (ON) | ENABLE_AGE_DEATH=false (OFF) |
+|---|---:|---:|
+| Живых организмов (avg last20k / final) | 114.41 / 7 | 126.92 / 127 |
+| Уникальных геномов (avg last20k / final) | 107.90 / 7 | 127.00 / 127 |
+| Доля самого частого генома (avg / final) | 0.0224 / 0.1429 | 0.0079 / 0.0079 |
+| Генотипов с >1 организмом (avg / final) | 0.00 / 0 | 0.00 / 0 |
+| Генотипов, давших потомство (last20k / full) | 260 / 10803 | 187 / 9685 |
+| Средний возраст (last20k / final) | 996.19 / 1146.57 | 1959.81 / 3065.46 |
+| Средний fitness (last20k / final) | 9.903 / 0.143 | 24.195 / 35.780 |
+| Рождений / смертей (last20k) | 1619 / 1746 | 1539 / 1539 |
+| Рождений / смертей (full) | 70772 / 71577 | 77339 / 77467 |
+| seed_adds (full) | 748 | 191 |
+
+- Динамика (каждые 50k тиков): оба режима большую часть времени держат 127–128 уникальных геномов; ON: 123@350k, 92@400k, 8@750k, 7@1M; OFF: 8@150k, 8@500k, 8@650k, 127@1M. При обвалах популяции доля самого частого генома растёт обратно пропорционально числу выживших (напр. 0.125 при 8, 0.1429 при 7).
+- Вывод: в последних 20k тиков и в финальном состоянии при отключённой возрастной смерти разнообразие ниже (avg unique 107.9 vs 127.0, top share 2.24% vs 0.79%, финал 7 vs 127). При этом почти на всей траектории уникальность близка к 1 геном на организм; генотипов, представленных >1 организмом, не наблюдалось (высокая скорость мутаций), т.е. снижение связано с поздними обвалами популяции, а не с доминированием одного клона.
+- Примечание: финальное число реально живых организмов по массиву organics — 7 (OFF 127); CSV-колонка `pop` в последней строке показывает 8/128 из-за существующего счётчика `w.pop_count`.
+
+**Проверки:**
+- CSV обоих режимов воспроизводимы побайтно при повторном запуске:
+  - OFF sha256 `a6a687...ee38` (x2 совпал); ON sha256 `590666...f4cf` (x2 совпал).
+- `/tmp/diversity_exp off` повторный запуск побайтно совпал (`diversity_off_reproducible=yes`).
+- Существующие тесты: 8/8 passed (из текущей сборки после Task 10.3; механика в 10.4 не менялась).
+- Коммит не создавался.
+
+## 2026-12-29 — Task 10.5: Population Stability & Age Mortality Experiment
+
+**Часть 1 — причина и исправление pop_count:**
+- Причина: `World.next_id` (`uint16_t`) переполнялся через 65535 рождений и присваивал новому организму `id=0`; `0` используется как sentinel пустого/уже обработанного слота (`world_reap_dead` уменьшает `pop_count` только при `id != 0`), поэтому живые организмы с `id=0` не уменьшали счётчик при смерти — появлялось расхождение `pop_count` на +1.
+- Исправление: `world_alloc_organism_id(World&)` в `src/world.h` (не допускает выдачу id=0 при uint16-переполнении); используется в `organism_reset`, `organism_try_reproduce`, `seed_one_founder`. Механика рождения/смерти/размножения не изменялась.
+- Тест: в `tests/test_model_c.cpp` добавлены проверки на wrap `next_id=65535/0` для seed_minimum и reproduction + death/reap, `pop_count == world_count_pop`; в 100k интеграции добавлена проверка соответствия. `test_model_c` 69/69.
+- В трёх прогонах по 1M тиков `mismatch_ticks=0`.
+
+**Часть 2 — AGE_DEATH_MODE:**
+- `src/config.h`: `AGE_DEATH_MODE` (default 1): `0` → `MAX_AGE=5000`, age death ON; `1` → age death OFF (energy-only); `2` → `MAX_AGE=20000`, age death ON. `MAX_AGE = (AGE_DEATH_MODE==2)?20000:5000`; `ENABLE_AGE_DEATH = (AGE_DEATH_MODE != 1)`.
+- `src/main_host.cpp`, `src/sim_visual.cpp`, `tests/test_model_c.cpp` используют `ENABLE_AGE_DEATH && age >= MAX_AGE`; `Organism.age` uint32 (из Task 10.3).
+
+**Эксперимент (seed мира 1000, RNG 12345, 1M тиков; O2; только режим отличается):**
+
+| Показатель | mode 1 (energy-only) | mode 0 (age death 5000) | mode 2 (age death 20000) |
+|---|---:|---:|---:|
+| final alive / pop_count | 128 / 128 | 128 / 128 | 127 / 127 |
+| avg_age all ticks | 2546.33 | 1037.90 | 1725.40 |
+| max age seen | 114407 | 4999 | 19999 |
+| final avg_fit | 19.109 | 15.000 | 15.402 |
+| avg_lifetime_fit | 7.259 | 6.655 | 7.079 |
+| avg death age | 1565.68 | 1438.53 | 1543.54 |
+| births / deaths total | 77795 / 77922 | 71432 / 72092 | 72335 / 72759 |
+| energy deaths / age deaths | 77922 / 0 | 70134 / 1958 | 72569 / 190 |
+| seed_adds total | 191 | 724 | 487 |
+| final unique genomes | 128 | 128 | 127 |
+| final top genome fraction | 0.00781 | 0.00781 | 0.00787 |
+| genotypes with >1 organism (final) | 0 | 0 | 0 |
+| min population / tick | 8 @ 53178 | 8 @ 55863 | 8 @ 31235 |
+| raw crash intervals (>50% drop vs prev period max, 2000-tick interval) | 13 | 92 | 52 |
+| coalesced crash episodes (gap ≤10k) | 4 | 27 | 12 |
+
+- Полные таблицы обвалов: `/tmp/crashes_mode{0,1,2}.csv` (каждый интервал: tick, before, after, births, deaths, energy_deaths, age_deaths, avg_age_dead) и сгруппированные эпизоды `/tmp/crash_episodes_mode{0,1,2}.csv` (27/4/12 эпизодов). В каждом обвале подавляющее большинство смертей — энергетические; например mode0 за весь прогон 70134 energy vs 1958 age deaths, mode2 72569 vs190; mode1 77922 energy/0 age.
+- Динамика: `/tmp/periods_mode{0,1,2}.csv` (500 периодов: alive, pop_count, births, deaths, energy_deaths, age_deaths, avg_age, avg_fit, avg_lifetime_fit, seed_adds, unique_genomes, top_frac, ...); графики 4 панели (population, births/deaths, avg age, unique genomes) — `/tmp/task105_dynamics.svg`.
+- Воспроизводимость: каждый режим дважды дал идентичный SHA-256:
+  - mode0 `91ecd32c2b95858c3b209c49e2d6abafd8b728599b1dcc1e05956e87ed599da5`
+  - mode1 `51cbea74f636fea95b4ed44052dd66c9ac5c8753819f9b6f4a654d685a0c55d2`
+  - mode2 `b5d64a947860f4c3477004744552210654d776b7a2c03ea387844fa08603bf9e`
+- Вывод: наиболее устойчив режим **1 (energy-only)**: средняя численность 122.4/128 против 103.1 (mode0) и 112.4 (mode2), меньше всего обвалов (13 raw / 4 эпизода). Обвалы связаны в первую очередь с недостатком энергии, а не с возрастом (доля age deaths 2.7% в mode0 и 0.26% в mode2). Увеличение MAX_AGE до 20000 помогает частично (52 raw /12 эпизодов, avg alive 112.4), но хуже отключения возрастной смерти. Признаков генетического вырождения нет: почти всегда 1 уникальный геном на организм, multi=0, top fraction ~0.78% в норме и растёт только при обвалах из-за малого числа выживших.
+- Тесты: ctest 8/8 passed; Linux build 0 warnings; Windows cross-build + dist_check OK (6 files).
+
+**Изменённые файлы:** `src/config.h`, `src/world.h`, `src/organism.cpp`, `tests/test_model_c.cpp`, `MASTER_PROMPT.md`, `GPT_CHANGES.md`; временные harness/графики/CSV в `/tmp` (не в репозитории). Коммит не создавался.
+
+## 2026-12-29 — Task 10.6: Energy Economy & Population Crash Diagnostics
+
+Диагностическая задача без изменения механики симуляции. Временный harness `/tmp/task106_diag.cpp` (та же логика main_host, AGE_DEATH_MODE=1, seed мира 1000, RNG 12345, 1M тиков) собирал статистику каждые 1000 тиков и детализацию вокруг обвалов (±10 000 тиков); файлы в `/tmp`:
+- `/tmp/task106_energy_stats_1000.csv` — 1000 строк агрегатов (SHA-256 `7dc29dcde690d87536f0fe59b56b7023569bc243f7d5edaba74f5b1e1bc031c4`);
+- `/tmp/task106_crashes.csv` — 13 обвалов (SHA-256 `688f8ba2c54a91e4b0ebab61285ee0e38483e90f196769ddad48f4336ac05f51`);
+- `/tmp/task106_crash_details.csv` — объединённые окна ±10k (SHA-256 `5a1b218f409dd91cb16e552f532292416cd85e99f54a7e34aedd5c2ec642a093`) и отдельные `/tmp/task106_crash_01..13.csv`;
+- `/tmp/task106_dynamics.svg` — 4 панели на общей шкале: population, energy (mean/median), food (mature/total units), mortality/births.
+
+Проверки: mismatch_ticks=0 (pop_count==alive на всех тиках); headless `ecosystem_sim` O2 SHA-256 `51cbea74f636fea95b4ed44052dd66c9ac5c8753819f9b6f4a654d685a0c55d2` совпал с эталоном TASK 10.5; повторный запуск harness дал побайтно идентичные SHA всех трёх CSV; `ctest` 8/8 passed; механика/энергетика/растения/etc не менялись; коммит не создавался.
+
+Основные выводы:
+- Энергия падает до/вместе с обвалом: у 10/13 обвалов mean_energy ниже, чем за 10k тиков до; в показательном эпизоде #7 (tick149987) meanE 121.3 на144k → 65.7 на148k → 36.5 на149k → обвал до 8 на150k; доля <10%max выросла до94%, <50%max 99%.
+- Обвалы не связаны с глобальным истощением зрелой еды: mature_food_units обычно 2952–5756 (mean за прогон 3544), но orgs_near_mature_food у обвалов 0–1, среднее расстояние до ближайшей зрелой еды 15–36 клеток; корреляция deaths с mature_food_units слабая (-0.14).
+- Смерти почти полностью энергетические: mode1 age deaths=0; средняя энергия перед смертью в интервалах 0.000–0.064 (mean ~0.046), т.е. организмы гибнут на нулевой энергии; средний возраст погибших ~1000–5300.
+- Без еды интервал ≥1000 тиков были в среднем 27.1 из ~122 живых (98.6% интервалов >0); но рядом со зрелой едой среди них лишь 0.48 в среднем (max 6; 36.9% интервалов >0). Главная проблема — пространственная недоступность/локальное поведение/поиск, а не отсутствие еды в мире.
+- Растения: в среднем mature 37.1/40, growing 2.24, seedlings 0.11, depleted 0.51; новый рост клеток 101/1000 тиков против потребления 555 единиц/1000; общий запас зрелой еды снизился с 10570 до 2292 units, но в моменты обвалов оставался высоким; локально рядом с организмами еды не было.
+- После обвала энергия выживших восстанавливается (в эпизоде #7 средняя энергия 8 выживших 19.8→59.6→42.5→51.2…, популяция восстанавливается к159k до128 при появлении еды рядом: orgs_near 0→28→19, avg_dist 36→4.3→9.1).
+- Наиболее показательный эпизод #7: /tmp/task106_crash_07.csv (140000–160000).
+
+## 2026-12-29 — Task 10.7: Food Search Behavior Diagnostics
+
+Диагностика без изменения Simulation Core/нейросети/генетики/экологии/энергетики. Временный harness `/tmp/task107_diag.cpp` (AGE_DEATH_MODE=1, seed мира 1000, RNG 12345, 1M тиков; вызывает sense/forward ровно один раз на организм-тик в основном цикле; использует те же фактические in/out для диагностики, без повторных вызовов и без изменения весов).
+
+**Результаты (файлы в /tmp):**
+- `/tmp/task107_behavior_stats_1000.csv` — агрегаты каждые 1000 тиков (interactions, movement, starvation, situations, mean sensors/actions); SHA-256 `86c622b48511baa957168b3bb1b21a26ccf564d7f5468287b4b9f9a3a66f871d`.
+- `/tmp/task107_groups.csv` — группы `died_energy` / `survived` / `reproduced`; SHA `806945f3e32dddb6434149343fb8b5668153bc64b984b8da024f47b02b74d38b`.
+- `/tmp/task107_situations.csv` — ситуации A (mature food в 5×5) / B (≤10 клеток) / C (>10) для all и crash7_140k_160k; SHA `b9fdd4ccdec92a118d79c538486d866fb32f3d29f99475e6713b96cc146ba2e3`.
+- `/tmp/task107_crashes.csv` — 13 обвалов; `/tmp/task107_crash_behavior.csv` + `/tmp/task107_crash_01..13_behavior.csv` — окна ±10k с поведением/нейро-агрегатами; `/tmp/task107_crash_behavior_summary.csv` — сводка по обвалам.
+- `/tmp/task107_crash7_neural_100.csv` — 200 строк (140100–160000, шаг 100) со средними всех 46 входов и 5 выходов для crash7; `/tmp/task107_crash7_samples_100.csv` — 15464 строк individual samples (все живые на каждом 100-м тике в окне crash7); `/tmp/task107_sequences_crash7.csv` — 4 показательные последовательности (long_visible_no_eat, eater_pre_crash, survivor_post_crash, long_survivor_pre_crash).
+- `/tmp/task107_dynamics.svg` (6 панелей: population, attempts, interactions, movement, starvation, situations) и `/tmp/task107_crash7_detail.svg` (4 панели по crash7).
+
+**Ключевые числа:** 122,274,316 alive-ticks; eat attempts 59,580,662 (487.27/1000 ticks, 48.7%); successes 554,964 (4.54/1000, 0.454%); success/attempt 0.93%; видимая еда в 5×5 — 9,693,495 ticks (7.93%); контакт с едой на клетке — 1,055,446 (0.863%); near mature food — 9,180,376 (7.51%), из них без поедания 8,670,659 (94.45% near ticks); success/food-contact = 52.6%, success/visible = 5.7%; движение: distance 145.04 клеток/1000, turns 999.24/1000, turns-without-movement 826.42/1000, moving-without-eating 171.26/1000, repeat entries 37.25/1000; mature-food distance mean 15.11 клеток (median 14.02); ситуации A/B/C — 7.42%/29.66%/62.92% organism-samples.
+**Группы:** died_energy (77922 организмов): success_rate 0.93%, 4.53 successes/1000, distance 145.0/1000, mean max no-eat 1162.6; survived (128): 2.49%, 12.51/1000, distance 163.2, max no-eat 856.8; reproduced (9708): 1.87%, 9.31/1000, distance147.0, max no-eat1801.2 (overlap with died/survived). Доля тиков с видимой едой: 79.3/1000 (7.9%).
+**Поведение:** в crash7 samples (15464): visible food 9.28%, near mature 8.25%; из 1370 пар 100-тик шагов с видимой едой только 85 (6.2%) приблизились к ней, 1129 (82.4%) удалились; знак turn (out0) совпал со знаком sin θ_food-heading (in42) в 48.7% (случайность), corr(out0,in42) ~ -0.008; speed0 43.2% сэмплов, moved>0 17.8%, turns 99.7%; в ситуациях A/B/C success_rate 3.89%/1.96%/0.85%, distance 85/98/105 клеток за интервал, turns 543/633/730.
+**Выводы:** локальные сенсоры видят еду (proximity/visible, success rate выше в A в ~4.5× чем C), но организмы не рулят к ней (turn vs bearing ~50/50, только 6% шагов к еде), много вращения на месте (83% смен направления без движения, 43% speed=0) и низкая конверсия попыток есть (0.93%). Наиболее вероятные ограничения — пространственное распределение еды (62.9% samples C, среднее расстояние ~15 клеток при зрении 5×5) и управление движением; сенсоры не слепы локально, а память/поворот не обеспечивают наведение. Показательный факт: последовательность `long_visible_no_eat` (slot1/id10298, 157300–159700, 25 samples): еда видна и рядом с mature-растением все 25 сэмплов, но 0 поеданий, 2 попытки, суммарное перемещение 0.11 клетки, энергия 97.1→2.8.
+
+**Проверки:** `mismatch_ticks=0`; `births=77795 deaths=77922 energy_deaths=77922 age_deaths=0 seed_adds=191 final_alive=128 final_pop_count=128`; headless CSV `/tmp/headless_task107.csv` SHA-256 `51cbea74f636fea95b4ed44052dd66c9ac5c8753819f9b6f4a654d685a0c55d2` совпал с эталоном TASK 10.5 `/tmp/headless_mode1.csv`; повторный запуск harness дал побайтно идентичные SHA всех диагностических CSV; `ctest` 8/8 passed; код проекта не менялся (только этот файл). Коммит не создавался.
+
+## 2026-12-29 — Task 10.8: Locomotion Control Investigation
+
+Диагностика без изменения основного кода симуляции; экспериментальный вариант собран из временной копии `/tmp/task108_exp_src`; в репозитории изменён только `GPT_CHANGES.md`. Временный harness `/tmp/task108_diag.cpp` (AGE_DEATH_MODE=1, seed мира 1000, RNG 12345, 1M тиков) собирал out[0..4], heading до/после, speed, перемещение, причины отсутствия движения, состояние, сенсоры/пеленг и расстояния; 122 176 сэмплов по1000 тиков. Файлы:
+- `/tmp/task108_base_summary.txt`, `/tmp/task108_base_reasons_1000.csv`, `/tmp/task108_base_output_samples_1000.csv`, `/tmp/task108_base_output_stats.csv`, `/tmp/task108_base_correlations.csv`;
+- `/tmp/headless_task108_base.csv` — SHA-256 `51cbea74f636fea95b4ed44052dd66c9ac5c8753819f9b6f4a654d685a0c55d2` (совпал с эталоном TASK 10.5).
+
+**Найденные причины (механика organism_act):**
+1. Heading обновляется безусловно до проверки speed/действий: `turn=clamp(out0*0.1,±0.05); heading+=turn`; даже если `speed=0` (33.98% тиков), выполняется dig/build (28.84% тиков, эти ветки идут раньше движения и отменяют его) или движение заблокировано стеной/организмом (19.90%). Итого `turned=99.924%`, `turned_no_move=82.642%` = no_request 33.971% + other_action 28.840% + blocked 19.830%. `moved` только17.283% тиков; `speed0=48.332%`, `speed1=48.371%`, промежуточная скорость3.30%.
+2. Выходы сети почти полностью насыщены: для out0..out4 |out|>10 в 94.34–94.36% организм-тиков, |out|>0.5 в 96–97%; min/max ±32768, median≈0, mean≈0, std≈18350; знаки примерно 50/50. Из-за порогов turn насыщается в 96.11% тиков (средний |turn|=0.04853 при max0.05), speed — в 0/1 (96.70%); dig/build положительны ~50% и при подходящей клетке перехватывают движение (dig_and_turn 14.45%, build_and_turn 14.39% тиков).
+3. Связи с движением/едой: corr(out1,moved)=0.375; corr(out2,ate_visible)=0.056; corr(out3,dug)=0.363; corr(out4,built)=0.363; corr(out0,turned)=0 (turned почти всегда1); corr(in42,out0)=−0.00011 (−0.00039 при видимой еде), совпадение знака поворота с пеленгом 50.04% — руление отсутствует. Еда и движение совместимы: eat_and_move=192250 тиков (0.157%), eat_attempt_and_move=10.31M (8.43%); eat-ветка не блокирует движение. `mean_ticks_since_meal=820.075`.
+
+**Минимальная экспериментальная модификация (ровно одна):** не менять heading, если `speed<=0`:
+```cpp
+fixed speed = clamp_fixed(add(out[1], SPEED_BIAS), 0, FIXED_ONE);
+if (speed > 0) {
+    fixed turn = clamp_fixed(mul(out[0], TURN_SCALE), -MAX_TURN_PER_TICK, MAX_TURN_PER_TICK);
+    o.heading = (uint32_t(o.heading) + uint32_t(turn)) & 0xFFFFu;
+}
+```
+Собрано в `/tmp/task108_exp_src` (Organism/Genome/сеть/сенсоры/экология не менялись). Результаты сравнения (seed/RNG/1M одинаковые):
+
+| Показатель | BASE | EXP (turn only if speed>0) |
+|---|---:|---:|
+| Средняя численность (avg_pop, headless) | **122.40** | 47.11 |
+| Обвалов (raw, >50% от prev period max) | **13** | 114 |
+| Среднее перемещение (клеток/1000 organism-ticks) | **145.04** | 100.29 |
+| Доля смен направления без перемещения (от всех тиков / от turns) | 82.642% / **82.70%** | 42.508% / 73.57% |
+| Успешность поедания (eats/attempts) | **0.931%** | 0.792% |
+| Успешных поеданий на 1000 organism-ticks | **4.539** | 3.22 |
+| Среднее время без еды (ticks since meal) | 820.08 | 634.73 |
+| Средний fitness (avg по 500 периодам) | **26.843** | 6.072 |
+| Lifetime fitness (avg по 500 периодам) | **7.358** | 2.905 |
+| final_alive / pop_count | 128 / 128 | 8 / 8 |
+| births / deaths / seed_adds | 77795 / 77922 / 191 | 29097 / 31891 / 2738 |
+
+- EXP: `/tmp/task108_exp_summary.txt`, `/tmp/task108_exp_reasons_1000.csv`, `/tmp/task108_exp_output_samples_1000.csv`, `/tmp/task108_exp_output_stats.csv`, `/tmp/task108_exp_correlations.csv`, `/tmp/headless_task108_exp.csv` (SHA-256 `3b3304293745123d4178e84e971ad4bb9e9b05785011142ec9f5e5ace3db857c`, повторный запуск совпал).
+- EXP уменьшил число смен направления без перемещения, но ухудшил перемещение, поедание, fitness и устойчивость популяции (114 обвалов, средняя популяция 47.1, финал 8). Гипотеза «вреден сам поворот при speed=0» не подтвердилась как улучшение; модификация **не принята**.
+- Проверки: base diagnostic totals совпадают с headless (`births=77795 deaths=77922 seed_adds=191 final_alive=128 pop_count=128 mismatch_ticks=0`); base/exp headless CSV побайтно воспроизводимы; `ctest` 8/8 passed (код репозитория не изменялся); коммит не создавался.

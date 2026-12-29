@@ -45,6 +45,15 @@ inline int max_walls() noexcept {
     return (MAX_WALL_PERCENT * GRID_W * GRID_H) / 100;
 }
 
+// Allocate a non-zero organism id. uint16_t wrap must never produce id 0,
+// because 0 is the empty/reaped-slot sentinel used by pop_count accounting.
+inline uint16_t world_alloc_organism_id(World& w) noexcept {
+    if (w.next_id == 0) w.next_id = 1;
+    uint16_t id = w.next_id++;
+    if (w.next_id == 0) w.next_id = 1;
+    return id;
+}
+
 void world_reset(World& w, uint32_t seed) noexcept;
 int world_count_walls(const World& w) noexcept;
 void world_update_plants(World& w) noexcept;

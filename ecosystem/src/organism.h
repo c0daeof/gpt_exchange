@@ -22,7 +22,7 @@ struct Organism {
     uint8_t food_mem_valid;
     uint16_t death_tick;
     uint16_t id;
-    uint16_t age;
+    uint32_t age;
     fixed hue;   // [0, FIXED_ONE) lineage color, inherited
     fixed heading;  // [0, FIXED_ONE) = [0, 2*pi)
     fixed prev_out[OUT];  // previous tick's output (recurrent memory)
