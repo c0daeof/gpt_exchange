@@ -22,6 +22,9 @@ static bool same_snapshot_view(const RenderView& v, const BrainSnapshot& s) {
     for (int i = 0; i < VIEW_OUT; ++i) {
         if (v.act_out[i] != to_float(s.output[i])) return false;
     }
+    for (int i = 0; i < VIEW_HID * VIEW_OUT; ++i) {
+        if (v.w2[i] != to_float(s.w2_plastic[i])) return false;
+    }
     return true;
 }
 
@@ -57,6 +60,7 @@ static void setup_single_org(uint32_t seed) {
     Organism& o = s.orgs[0];
     organism_reset(o, s.world, rng, nullptr, 0);
     randomize_genome(s.genomes[0], rng);
+    s.genomes[0].eta = ETA_MAX;
     init_plasticity(o, s.genomes[0]);
     o.id = 42;
     o.alive = true;
@@ -106,6 +110,22 @@ int main() {
         CHECK(in_ok);
         CHECK(h_ok);
         CHECK(out_ok);
+        // 10.2: snapshot weights equal weights used by forward_plastic
+        // (pre-act/pre-update_plasticity), while current weights changed.
+        bool snap_w_ok = true;
+        for (int i = 0; i < HID * OUT; ++i) {
+            if (snap.w2_plastic[i] != pre_o.w2_plastic[i]) snap_w_ok = false;
+        }
+        CHECK(snap_w_ok);
+        bool current_changed = false;
+        for (int i = 0; i < HID * OUT; ++i) {
+            if (s.orgs[0].w2_plastic[i] != snap.w2_plastic[i]) current_changed = true;
+        }
+        CHECK(current_changed);
+        const RenderView& v0 = render_view();
+        if (s.selected_idx >= 0 || s.best_idx == 0) {
+            if (v0.brain_snapshot_valid) CHECK(same_snapshot_view(v0, snap));
+        }
     }
 
     {
@@ -314,6 +334,109 @@ int main() {
         sim_init(2026u);
         for (int t = 0; t < 5; ++t) sim_advance_tick();
         CHECK(std::memcmp(snaps_a, sim_state().brain_snaps, sizeof(snaps_a)) == 0);
+    }
+
+    {
+        // 10.2: death invalidates snapshot; a seeded organism in the same
+        // slot has no snapshot until its first decision.
+        setup_single_org(4242u);
+        SimState& s = sim_state();
+        s.orgs[0].energy = from_float(0.001f); // dies during act
+        sim_advance_tick();
+        CHECK(!s.brain_snaps[0].valid);
+        int seeded = -1;
+        for (int i = 0; i < POP_MAX; ++i) {
+            if (s.orgs[i].alive) { seeded = i; break; }
+        }
+        CHECK(seeded >= 0);
+        if (seeded >= 0) {
+            CHECK(!s.brain_snaps[seeded].valid);
+            sim_select_cell(to_int(s.orgs[seeded].x), to_int(s.orgs[seeded].y));
+            if (s.selected_idx == seeded) {
+                CHECK_EQ(s.last_act_valid, 0);
+                const RenderView& v = render_view();
+                CHECK(!v.brain_snapshot_valid);
+                CHECK(arrays_zero(v.act_in, VIEW_IN));
+            }
+        }
+    }
+
+    {
+        // 10.2: age death also invalidates snapshot.
+        setup_single_org(4343u);
+        SimState& s = sim_state();
+        s.orgs[0].age = MAX_AGE - 1;
+        sim_advance_tick();
+        CHECK(!s.brain_snaps[0].valid);
+    }
+
+    {
+        // 10.2: reproduction into a reused slot clears old snapshot; child
+        // in a lower slot has no decision this tick -> no snapshot.
+        sim_init(4321u);
+        SimState& s = sim_state();
+        std::memset(s.orgs, 0, sizeof(s.orgs));
+        std::memset(s.genomes, 0, sizeof(s.genomes));
+        std::memset(s.brain_snaps, 0, sizeof(s.brain_snaps));
+        std::memset(s.world.plants, 0, sizeof(s.world.plants));
+        for (int i = 0; i < GRID_W * GRID_H; ++i) {
+            s.world.food[i] = 0;
+            s.world.walls[i] = 0;
+            s.world.buried[i] = 0;
+        }
+        s.world.food_count = 0;
+        s.world.food_units = 0;
+        s.world.wall_count = 0;
+        s.world.tick = 0;
+        s.world.next_id = 500;
+        s.world.pop_count = 1;
+        s.ticks = 0;
+        s.selected_idx = -1;
+        s.best_idx = -1;
+        s.last_act_valid = 0;
+        s.last_act_idx = -1;
+        BrainSnapshot& old = s.brain_snaps[0];
+        old.valid = 1;
+        old.organism_id = 111;
+        old.tick = 9;
+        for (int i = 0; i < IN; ++i) old.input[i] = from_int(7);
+        for (int i = 0; i < HID; ++i) old.hidden[i] = from_int(7);
+        for (int i = 0; i < OUT; ++i) old.output[i] = from_int(7);
+        for (int i = 0; i < HID * OUT; ++i) old.w2_plastic[i] = from_int(7);
+
+        Rng rng;
+        rng.seed(555u);
+        Organism parent{};
+        parent.alive = true;
+        parent.id = 222;
+        parent.x = add(from_int(20), FIXED_ONE / 2);
+        parent.y = add(from_int(20), FIXED_ONE / 2);
+        parent.energy = add(REPRO_THRESHOLD, from_int(40));
+        parent.heading = 0;
+        randomize_genome(s.genomes[5], rng);
+        init_plasticity(parent, s.genomes[5]);
+        s.orgs[5] = parent;
+
+        sim_advance_tick();
+        CHECK(s.orgs[0].alive);
+        if (s.orgs[0].alive) CHECK(s.orgs[0].id != 111);
+        // Old snapshot must be gone (not merely id-mismatched).
+        CHECK(!s.brain_snaps[0].valid);
+        bool old_bytes_cleared = true;
+        for (int i = 0; i < IN; ++i) if (s.brain_snaps[0].input[i] != 0) old_bytes_cleared = false;
+        for (int i = 0; i < HID * OUT; ++i) if (s.brain_snaps[0].w2_plastic[i] != 0) old_bytes_cleared = false;
+        CHECK(old_bytes_cleared);
+        if (s.orgs[0].alive) {
+            sim_select_cell(to_int(s.orgs[0].x), to_int(s.orgs[0].y));
+            if (s.selected_idx == 0) {
+                CHECK_EQ(s.last_act_valid, 0);
+                CHECK_EQ(s.last_act_idx, -1);
+                const RenderView& v = render_view();
+                CHECK(!v.brain_snapshot_valid);
+                CHECK(arrays_zero(v.act_in, VIEW_IN));
+                CHECK(arrays_zero(v.w2, VIEW_HID * VIEW_OUT));
+            }
+        }
     }
 
     TEST_SUMMARY();

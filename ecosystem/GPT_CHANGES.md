@@ -127,3 +127,21 @@
 - `cmake --build --preset windows-cross` — успешно; `dist_check: OK (6 files, ecosystem_sim.exe;ecosystem_vis.exe imports verified)`.
 - Визуально: `/tmp/vis_snapshot_brain.png` — Brain показывает `Brain snapshot: tick 201 (read-only, last decision)` и реальные сохранённые активации; снимок синхронизирован с симуляцией.
 - Ограничения: ESP32-S3 не портирован; Windows exe не запускались на реальной Windows; коммит не создавался.
+
+## 2026-12-29 — Task 10.1/10.2: Brain Snapshot Consistency & Lifecycle Safety
+
+**Изменённые файлы:**
+- `src/sim_visual.h` — `BrainSnapshot` расширен `w2_plastic[HID * OUT]`; снимки остаются в визуальном `SimState`, `Organism`/`Genome` не менялись.
+- `src/sim_visual.cpp` — сохранение `w2_plastic` сразу после `forward_plastic()` одновременно с input/hidden/output (до `organism_act()`/`update_plasticity()`); `clear_brain_snapshot()` очищает снимок при смерти от энергии/возраста, при успешном размножении в reused slot, для dead-слотов перед `world_seed_minimum` и после `world_reap_dead`; `organism_id` оставлен как дополнительная проверка; `render_view()` берёт `w2_plastic` из валидного snapshot (иначе 0), genome w2/w1 — из Genome.
+- `src/render.h`, `src/render.cpp` — Brain snapshot caption/weights работают через сохранённые значения; при отсутствии валидного снимка Brain ничего не показывает.
+- `tests/test_brain_snapshot.cpp` — 589/589 проверок: w2_plastic snapshot совпадает с весами до plasticity и отличается от текущих после обновления, смерть (energy/age) инвалидирует snapshot, reproduction в reused slot после старого snapshot не показывает его новому организму (до первого решения снимка нет), read-only повторное чтение, отсутствие sense/forward в выборе.
+- `MASTER_PROMPT.md`, `GPT_CHANGES.md` — обновлены.
+
+**Результат проверки:**
+- `cmake --build --preset linux-debug` — успешно, 0 ошибок/предупреждений.
+- `ctest --test-dir build/linux-debug --output-on-failure` — **8/8 passed** (`test_brain_snapshot` 589/589, остальные без регрессий).
+- `grep`: `organism_sense`/`forward_plastic` в `src/sim_visual.cpp` только в `sim_advance_tick()` (199–200), в `update_activations()`/render_view отсутствуют.
+- Headless 1M O2 CSV до/после: sha256 совпал побайтно (`5906662386209e46b08141273e1107dcf7c0ec61bfdcef6d39ecbe4ff223f4cf`).
+- `cmake --build --preset windows-cross` — успешно; `dist_check: OK (6 files, ecosystem_sim.exe;ecosystem_vis.exe imports verified)`.
+- Визуально проверено (`/tmp/vis_snapshot_weights.png`): Brain показывает «Brain snapshot: tick 201 (read-only, last decision)» и сохранённые веса/активации.
+- Ограничения: ESP32-S3 не портирован; Windows exe не запускались на реальной Windows; коммит не создавался.

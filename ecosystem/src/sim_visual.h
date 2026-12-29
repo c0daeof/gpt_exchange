@@ -11,6 +11,7 @@ struct BrainSnapshot {
     fixed input[IN];
     fixed hidden[HID];
     fixed output[OUT];
+    fixed w2_plastic[HID * OUT];
     uint16_t organism_id;
     uint32_t tick;
     uint8_t valid;

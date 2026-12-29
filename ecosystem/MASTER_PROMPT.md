@@ -95,7 +95,12 @@ cross-compile), финиш — ESP32-S3.
   без повторного organism_sense()/forward_plastic(); при смене выбора
   снимок подхватывается сразу, при отсутствии/несовпадении массивы Brain
   очищаются и показывается отсутствие снимка; в Brain выводится тик
-  снимка Растения (переключатель Show
+  снимка. Snapshot также хранит w2_plastic на момент forward_plastic
+  (до act/update_plasticity); render_view() показывает эти веса, genome w2
+  и w1 — из Genome. Снимок инвалидируется/очищается при смерти организма,
+  повторном использовании слота (reproduction/seed_minimum), а также
+  очищается при world_reap_dead/создании; organism_id остаётся доп.
+  проверкой. Растения (переключатель Show
   plants): SEED — маленькая светлая точка, GROWING — мягкая зелёная
   подсветка/кольцо текущего радиуса, MATURE — обычный кластер с тонкой
   границей, DEPLETED — временный серый X; в Overview показаны активные
@@ -112,8 +117,9 @@ cross-compile), финиш — ESP32-S3.
   сбрасываются после каждой строки CSV.
 - Тесты: 8/8 (`test_fixed, test_rng, test_world, test_brain, test_model_c,
   test_plasticity, test_evolution, test_brain_snapshot`), test_world
-  100/100, test_evolution 285/285, test_brain_snapshot 570/570 (snapshot
-  content/id/tick, выбор/переключение, reused slot, отсутствие снимка,
+  100/100, test_evolution 285/285, test_brain_snapshot 589/589 (snapshot
+  content/id/tick, w2_plastic согласованность до/после plasticity,
+  выбор/переключение, death/reused slot invalidation, отсутствие снимка,
   read-only повторное чтение, отсутствие пересчёта сенсоров/сети,
   детерминизм), test_model_c 100k, test_brain 14/14.
 - Windows cross-compile: `dist/` = `ecosystem_sim.exe` + `ecosystem_vis.exe` +
@@ -1038,5 +1044,17 @@ cmake --build --preset windows-cross   # заполняет dist/ и запус�
   headless 1M O2 побайтно идентичен до/после (sha256 совпал); windows-cross
   dist_check OK; визуально /tmp/vis_snapshot_brain.png (tick 201 = последний
   decision, значения не пересчитываются). Документация обновлена.
+- Task 10.2 Brain Snapshot consistency/lifecycle: BrainSnapshot расширен
+  w2_plastic[HID*OUT], сохраняется после forward_plastic до act/
+  update_plasticity; render_view использует snapshot.w2_plastic (genome
+  w2/w1 из Genome). Добавлены clear_brain_snapshot(): снимок очищается
+  при смерти от энергии/возраста, при успешном organism_try_reproduce в
+  reuse_slot, для всех dead-слотов перед world_seed_minimum и после
+  world_reap_dead; organism_id проверка оставлена дополнительной.
+  test_brain_snapshot расширен до 589/589 (w2 snapshot равен pre-весам и
+  отличается от post-plasticity; death energy/age invalidation;
+  reproduction reuse slot + child no snapshot; read-only/determinism);
+  ctest 8/8; windows-cross dist_check OK; headless 1M CSV sha256
+  побайтно совпал до/после (590666...f4cf); визуально Brain с tick 201.
 Следующий шаг: ждать команду (фаза 4 — порт на ESP32-S3)
 Известные проблемы: реальный запуск Windows-exe не проверен; <cstdlib> конфликтует с fixed div; не включать в файлах с fixed.h; модель C требует INIT_MUTATIONS=700 для bootstrap (иначе 0 рождений); B-fix: pop avg last20 ~20.3 (близко к нижней границе 20), births≈deaths; patch.count уменьшается при поедании; Эксперимент tanh (неудачный): sat% 94.2% → 96.3% (не решает 45°), avg_fit 20.5 → 15.5 (−25%). Откачено. 45° — эволюционный оптимум для простого мира, не баг. tanh_fixed оставлен в fixed.h как неиспользуемая утилита; зрение 5x5+prev_out: sat_pct стал 100%, avg_fit 19.1 (-7%), pop 20.65; digging/dig-fix: avg_material last10=0; caves: без инвентаря стены сносились за 2 периода; inventory2+build: dig и build используются (avg_material L10 0.044, avg_builds L10 33.96), avg_fit 30.12, pop avg20 13.15; food resource 1..5 + respawn + drop_material: avg_fit 157.1, avg_material L10 0.699, avg_builds L10 238.7, pop залип в 64 (POP_MAX); big world 320x172 CA54→52 + food2000 + build0.5 + maxwalls65: main seed всё ещё коллапсирует (pop10.95, fit29.7→13.4, seeds1072, builds274), test seed наоборот залипает в POP_MAX (127.8, fit растёт 59→63); sat100%/хаотичный dig-build — корень проблемы

@@ -11,6 +11,11 @@ SimState& sim_state() {
     return g_sim;
 }
 
+static void clear_brain_snapshot(int slot) {
+    if (slot < 0 || slot >= POP_MAX) return;
+    std::memset(&g_sim.brain_snaps[slot], 0, sizeof(BrainSnapshot));
+}
+
 static void reset_best_trail() {
     g_sim.trail_best_count = 0;
     g_sim.trail_best_head = 0;
@@ -198,6 +203,7 @@ void sim_advance_tick() {
             for (int k = 0; k < IN; ++k) snap.input[k] = in[k];
             for (int k = 0; k < HID; ++k) snap.hidden[k] = h[k];
             for (int k = 0; k < OUT; ++k) snap.output[k] = out[k];
+            for (int k = 0; k < HID * OUT; ++k) snap.w2_plastic[k] = g_sim.orgs[i].w2_plastic[k];
             snap.organism_id = g_sim.orgs[i].id;
             snap.tick = g_sim.world.tick;
             snap.valid = 1;
@@ -233,6 +239,7 @@ void sim_advance_tick() {
         update_plasticity(g_sim.orgs[i], g_sim.genomes[i], reward, h, out);
         for (int k = 0; k < OUT; ++k) g_sim.orgs[i].prev_out[k] = out[k];
         if (!g_sim.orgs[i].alive) {
+            clear_brain_snapshot(i);
             deaths++;
             g_sim.period_lifetime_sum = add(g_sim.period_lifetime_sum, from_int(g_sim.orgs[i].death_food_eaten));
             g_sim.period_lifetime_deaths++;
@@ -244,23 +251,30 @@ void sim_advance_tick() {
             g_sim.orgs[i].alive = false;
             g_sim.orgs[i].death_tick = g_sim.world.tick;
             g_sim.orgs[i].death_food_eaten = g_sim.orgs[i].food_eaten;
+            clear_brain_snapshot(i);
             deaths++;
             g_sim.period_lifetime_sum = add(g_sim.period_lifetime_sum, from_int(g_sim.orgs[i].death_food_eaten));
             g_sim.period_lifetime_deaths++;
             g_sim.period_age_death_sum += g_sim.orgs[i].age;
             continue;
         }
+        int reuse_slot = world_find_free_slot(g_sim.orgs, POP_MAX);
         if (organism_try_reproduce(g_sim.orgs[i], g_sim.world, g_sim.rng,
                                    g_sim.genomes[i], g_sim.orgs, g_sim.genomes)) {
             births++;
+            if (reuse_slot >= 0) clear_brain_snapshot(reuse_slot);
         }
     }
     for (int i = 0; i < POP_MAX; ++i) {
+        if (!g_sim.orgs[i].alive) clear_brain_snapshot(i);
         if (!g_sim.orgs[i].alive && g_sim.orgs[i].material > 0) {
             organism_drop_material(g_sim.orgs[i], g_sim.world, g_sim.orgs, POP_MAX);
         }
     }
     world_reap_dead(g_sim.world, g_sim.orgs, POP_MAX);
+    for (int i = 0; i < POP_MAX; ++i) {
+        if (!g_sim.orgs[i].alive) clear_brain_snapshot(i);
+    }
     world_seed_minimum(g_sim.world, g_sim.orgs, g_sim.genomes, g_sim.rng, POP_MAX);
 
     update_best();
@@ -453,8 +467,10 @@ const RenderView& render_view() {
         for (int i = 0; i < VIEW_IN * VIEW_HID; ++i) {
             v.w1[i] = to_float(g_sim.genomes[bi].w1[i]);
         }
+        const BrainSnapshot& bs = g_sim.brain_snaps[bi];
+        bool snap_ok = bs.valid && bs.organism_id == g_sim.orgs[bi].id;
         for (int i = 0; i < VIEW_HID * VIEW_OUT; ++i) {
-            v.w2[i] = to_float(g_sim.orgs[bi].w2_plastic[i]);
+            v.w2[i] = snap_ok ? to_float(bs.w2_plastic[i]) : 0.0f;
             v.w2_genome[i] = to_float(g_sim.genomes[bi].w2[i]);
         }
     } else {
