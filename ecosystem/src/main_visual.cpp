@@ -19,6 +19,7 @@ int main(int argc, char** argv) {
     bool has_seed_override = false;
     int sel_cx = -1, sel_cy = -1;
     float zoom_override = 0.0f;
+    int tab_override = -1;
     int window_w = WINDOW_W;
     int window_h = WINDOW_H;
     for (int i = 1; i < argc; ++i) {
@@ -35,6 +36,9 @@ int main(int argc, char** argv) {
             has_seed_override = true;
         } else if (std::sscanf(argv[i], "--select=%d,%d", &sel_cx, &sel_cy) == 2) {
             // optional debug: preselect cell (cx,cy)
+        } else if (std::strncmp(argv[i], "--tab=", 6) == 0) {
+            if (std::strcmp(argv[i] + 6, "brain") == 0) tab_override = 1;
+            else if (std::strcmp(argv[i] + 6, "overview") == 0) tab_override = 0;
         } else if (std::sscanf(argv[i], "--size=%dx%d", &window_w, &window_h) == 2) {
             if (window_w < 320) window_w = 320;
             if (window_h < 240) window_h = 240;
@@ -50,6 +54,7 @@ int main(int argc, char** argv) {
     sim_init(current_seed);
     if (sel_cx >= 0 && sel_cy >= 0) sim_select_cell(sel_cx, sel_cy);
     if (zoom_override > 0.0f) render_map_set_zoom(zoom_override);
+    if (tab_override >= 0) render_set_initial_tab(tab_override);
 
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS)) {
         std::fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
@@ -76,7 +81,7 @@ int main(int argc, char** argv) {
     }
     SDL_GL_MakeCurrent(window, gl_context);
     SDL_GL_SetSwapInterval(1);
-    SDL_SetWindowMinimumSize(window, 840, 300);
+    SDL_SetWindowMinimumSize(window, 1000, 520);
 
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();

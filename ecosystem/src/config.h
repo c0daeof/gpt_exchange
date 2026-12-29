@@ -22,9 +22,9 @@ constexpr int OUT = 5;
 static_assert(OUT == 5, "OUT must be 5");
 
 // IN = 9 base + 25 window + OUT prev_out + 1 material + 2 (sin/cos heading)
-//      + 2 relative bearing (sin/cos food-heading) + 1 stuck
-constexpr int IN = 9 + WINDOW_CELLS + OUT + 1 + 2 + 2 + 1;
-static_assert(IN == 45, "IN must be 45");
+//      + 2 relative bearing (sin/cos food-heading) + 1 stuck + 1 exploration
+constexpr int IN = 9 + WINDOW_CELLS + OUT + 1 + 2 + 2 + 1 + 1;
+static_assert(IN == 46, "IN must be 46");
 
 constexpr fixed MAX_TURN_PER_TICK = from_float(0.05f);
 constexpr fixed DIR_SNAP_THRESH = from_float(0.383f);

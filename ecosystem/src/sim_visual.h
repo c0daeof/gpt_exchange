@@ -63,6 +63,7 @@ struct SimState {
     fixed last_in[IN];
     fixed last_h[HID];
     fixed last_out[OUT];
+    uint8_t last_action_flags[POP_MAX];
 };
 
 SimState& sim_state();

@@ -152,7 +152,7 @@ void sim_init(uint32_t seed) {
     std::memset(&g_sim, 0, sizeof(g_sim));
     g_sim.seed = seed;
     g_sim.rng.seed(seed);
-    world_reset(g_sim.world, 1000u);
+    world_reset(g_sim.world, seed);
     world_seed_population(g_sim.world, g_sim.orgs, g_sim.genomes, g_sim.rng, POP_MAX, POP_INITIAL);
     g_sim.period = 0;
     g_sim.ticks = 0;
@@ -175,6 +175,8 @@ void sim_advance_tick() {
         organism_sense(g_sim.orgs[i], g_sim.world, in);
         forward_plastic(g_sim.orgs[i], g_sim.genomes[i], in, out, h);
         fixed mat_before = g_sim.orgs[i].material;
+        fixed old_x = g_sim.orgs[i].x;
+        fixed old_y = g_sim.orgs[i].y;
         g_sim.period_ticks++;
         {
             fixed turn = clamp_fixed(mul(out[0], TURN_SCALE),
@@ -190,6 +192,13 @@ void sim_advance_tick() {
             }
         }
         bool ate = organism_act(g_sim.orgs[i], g_sim.world, out, g_sim.orgs, POP_MAX);
+        uint8_t flags = 0;
+        if (g_sim.orgs[i].x != old_x || g_sim.orgs[i].y != old_y) flags |= ACT_MOVED;
+        if (g_sim.orgs[i].stuck) flags |= ACT_BLOCKED;
+        if (ate) flags |= ACT_ATE;
+        if (g_sim.orgs[i].material > mat_before) flags |= ACT_DUG;
+        if (g_sim.orgs[i].material < mat_before) flags |= ACT_BUILT;
+        g_sim.last_action_flags[i] = flags;
         if (g_sim.orgs[i].stuck) g_sim.period_stuck++;
         if (g_sim.orgs[i].material < mat_before) builds++;
         fixed reward = step_reward(g_sim.orgs[i], ate);
@@ -280,11 +289,18 @@ void sim_select_clear() {
 const RenderView& render_view() {
     static RenderView v;
     v.food_count = g_sim.world.food_count;
+    int food_total = 0;
+    int wall_count = 0;
     for (int i = 0; i < VIEW_GRID_W * VIEW_GRID_H; ++i) {
         v.food[i] = g_sim.world.food[i];
         v.walls[i] = g_sim.world.walls[i];
         v.buried[i] = g_sim.world.buried[i];
+        food_total += g_sim.world.food[i];
+        wall_count += g_sim.world.walls[i] != 0;
     }
+    v.food_total = food_total;
+    v.wall_pct = 100.0f * static_cast<float>(wall_count) /
+                 static_cast<float>(VIEW_GRID_W * VIEW_GRID_H);
     v.alive_count = 0;
     for (int i = 0; i < VIEW_POP; ++i) {
         v.orgs[i].x = to_float(g_sim.orgs[i].x);
@@ -292,6 +308,7 @@ const RenderView& render_view() {
         v.orgs[i].alive = g_sim.orgs[i].alive;
         v.orgs[i].energy = to_float(g_sim.orgs[i].energy);
         v.orgs[i].hue = to_float(g_sim.orgs[i].hue);
+        v.orgs[i].heading = to_float(g_sim.orgs[i].heading);
         if (g_sim.orgs[i].alive) v.alive_count++;
     }
     for (int i = 0; i < VIEW_TRAIL_LEN; ++i) {
@@ -304,6 +321,23 @@ const RenderView& render_view() {
     v.trail_head = g_sim.trail_best_head;
     v.sel_trail_count = g_sim.trail_sel_count;
     v.sel_trail_head = g_sim.trail_sel_head;
+    v.sel_hist_count = 0;
+    v.sel_hist_head = 0;
+    if (g_sim.selected_idx >= 0 && g_sim.selected_idx < POP_MAX &&
+        g_sim.orgs[g_sim.selected_idx].alive) {
+        const Organism& so = g_sim.orgs[g_sim.selected_idx];
+        v.sel_hist_count = so.history_count;
+        v.sel_hist_head = so.history_head;
+        for (int i = 0; i < VIEW_VISITED; ++i) {
+            v.sel_hist_x[i] = static_cast<float>(so.history_x[i]) + 0.5f;
+            v.sel_hist_y[i] = static_cast<float>(so.history_y[i]) + 0.5f;
+        }
+    } else {
+        for (int i = 0; i < VIEW_VISITED; ++i) {
+            v.sel_hist_x[i] = 0.0f;
+            v.sel_hist_y[i] = 0.0f;
+        }
+    }
 
     v.period = g_sim.period;
     v.pop = g_sim.world.pop_count;
@@ -356,11 +390,19 @@ const RenderView& render_view() {
         v.brain_energy = to_float(g_sim.orgs[bi].energy);
         v.brain_food = g_sim.orgs[bi].food_eaten;
         v.brain_hue = to_float(g_sim.orgs[bi].hue);
+        v.brain_eta = to_float(g_sim.genomes[bi].eta);
+        v.brain_decay = to_float(g_sim.genomes[bi].decay);
+        v.brain_ticks_since_new_cell = g_sim.orgs[bi].ticks_since_new_cell;
+        uint8_t st = g_sim.orgs[bi].ticks_since_new_cell > 64 ? 64 : g_sim.orgs[bi].ticks_since_new_cell;
+        v.brain_stagnation = static_cast<float>(st) / 64.0f;
+        v.brain_exploration_events = g_sim.orgs[bi].exploration_events;
+        v.brain_action_flags = g_sim.last_action_flags[bi];
         for (int i = 0; i < VIEW_IN * VIEW_HID; ++i) {
             v.w1[i] = to_float(g_sim.genomes[bi].w1[i]);
         }
         for (int i = 0; i < VIEW_HID * VIEW_OUT; ++i) {
             v.w2[i] = to_float(g_sim.orgs[bi].w2_plastic[i]);
+            v.w2_genome[i] = to_float(g_sim.genomes[bi].w2[i]);
         }
     } else {
         v.brain_id = 0;
@@ -368,8 +410,17 @@ const RenderView& render_view() {
         v.brain_energy = 0;
         v.brain_food = 0;
         v.brain_hue = 0;
+        v.brain_eta = 0;
+        v.brain_decay = 0;
+        v.brain_ticks_since_new_cell = 0;
+        v.brain_stagnation = 0;
+        v.brain_exploration_events = 0;
+        v.brain_action_flags = 0;
         for (int i = 0; i < VIEW_IN * VIEW_HID; ++i) v.w1[i] = 0.0f;
-        for (int i = 0; i < VIEW_HID * VIEW_OUT; ++i) v.w2[i] = 0.0f;
+        for (int i = 0; i < VIEW_HID * VIEW_OUT; ++i) {
+            v.w2[i] = 0.0f;
+            v.w2_genome[i] = 0.0f;
+        }
     }
     if (bi >= 0 && g_sim.last_act_idx == bi) {
         for (int i = 0; i < VIEW_IN; ++i) v.act_in[i] = to_float(g_sim.last_in[i]);

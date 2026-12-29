@@ -36,11 +36,6 @@ else()
     set(OPENGL_TARGET ${GL_LIBRARY})
 endif()
 
-add_executable(ecosystem src/main.cpp)
-target_compile_definitions(ecosystem PRIVATE SDL_MAIN_HANDLED)
-target_link_libraries(ecosystem PRIVATE imgui SDL3::SDL3 ${OPENGL_TARGET})
-target_compile_options(ecosystem PRIVATE -Wall -Wextra -Wpedantic)
-
 # --- Tests (not part of dist/) ---
 enable_testing()
 
@@ -138,7 +133,6 @@ if(WIN32)
     endforeach()
 
     set(DIST_EXES
-        "$<TARGET_FILE:ecosystem>"
         "$<TARGET_FILE:ecosystem_sim>"
         "$<TARGET_FILE:ecosystem_vis>"
     )
@@ -151,14 +145,14 @@ if(WIN32)
             "-DOBJDUMP=${MINGW_OBJDUMP}"
             "-DMINGW_DLL_DIRS=${MINGW_DLL_DIRS}"
             -P "${SCRIPT_DIR}/make_dist.cmake"
-        DEPENDS ecosystem ecosystem_sim ecosystem_vis
+        DEPENDS ecosystem_sim ecosystem_vis
         COMMENT "Populating dist/ with exes and required DLLs"
         VERBATIM
     )
 
     add_custom_target(dist_check ALL
         COMMAND "${CMAKE_COMMAND}"
-            "-DEXE_NAMES=ecosystem.exe;ecosystem_sim.exe;ecosystem_vis.exe"
+            "-DEXE_NAMES=ecosystem_sim.exe;ecosystem_vis.exe"
             "-DDIST_DIR=${DIST_DIR}"
             "-DOBJDUMP=${MINGW_OBJDUMP}"
             -P "${SCRIPT_DIR}/check_dist.cmake"

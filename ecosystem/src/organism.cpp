@@ -47,6 +47,8 @@ void organism_reset(Organism& o, World& w, Rng& rng,
     for (int i = 0; i < OUT; ++i) o.prev_out[i] = 0;
     o.material = 0;
     o.stuck = 0;
+    o.ticks_since_new_cell = 0;
+    o.exploration_events = 0;
 }
 
 void organism_sense(Organism& o, const World& w, fixed in[IN]) noexcept {
@@ -180,6 +182,8 @@ void organism_sense(Organism& o, const World& w, fixed in[IN]) noexcept {
     in[42] = rel_sin;
     in[43] = rel_cos;
     in[44] = o.stuck ? FIXED_ONE : 0;
+    uint8_t stagn = o.ticks_since_new_cell > 64 ? 64 : o.ticks_since_new_cell;
+    in[45] = div(from_int(stagn), from_int(64));
 }
 
 bool organism_act(Organism& o, World& w, const fixed out[OUT],
@@ -352,6 +356,10 @@ fixed step_reward(Organism& o, bool ate) noexcept {
         o.history_y[slot] = static_cast<int16_t>(cy);
         o.history_head = static_cast<uint8_t>((o.history_head + 1) % VISITED_HISTORY);
         if (o.history_count < VISITED_HISTORY) o.history_count++;
+        o.ticks_since_new_cell = 0;
+        if (o.exploration_events < 65535) o.exploration_events++;
+    } else {
+        if (o.ticks_since_new_cell < 255) o.ticks_since_new_cell++;
     }
     return raw;
 }
@@ -405,6 +413,8 @@ bool organism_try_reproduce(Organism& parent, World& w, Rng& rng,
     child.energy = REPRO_CHILD_ENERGY;
     child.age = 0;
     child.food_eaten = 0;
+    child.ticks_since_new_cell = 0;
+    child.exploration_events = 0;
     child.alive = true;
     child.id = w.next_id++;
     child.death_tick = 0;
@@ -460,6 +470,8 @@ static bool seed_one_founder(World& w, Organism* orgs, Genome* genomes, Rng& rng
     child.y = add(from_int(cy), FIXED_ONE / 2);
     child.energy = ENERGY_START;
     child.food_eaten = 0;
+    child.ticks_since_new_cell = 0;
+    child.exploration_events = 0;
     child.alive = true;
     child.id = w.next_id++;
     child.age = 0;

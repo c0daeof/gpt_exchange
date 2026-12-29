@@ -1,70 +1,186 @@
 # ПРОЕКТ: Эволюционная экосистема с нейросетевыми организмами
-# (мастер-контекст, обновлять при смене фазы)
+# (мастер-контекст: архитектура, требования, текущее состояние, история)
 
 ## ЦЕЛЬ
-C++17-проект: N организмов в общем мире, управляются MLP, учатся в течение
-жизни (reward-modulated Hebbian plasticity) и эволюционируют между
-поколениями. Старт — симулятор на хосте (Linux → Windows cross-compile),
-финиш — ESP32-S3.
+C++17-проект: популяция организмов в общем мире, управляемых MLP, учится
+в течение жизни (reward-modulated Hebbian plasticity) и эволюционирует
+между поколениями. Старт — симулятор на хосте (Linux → Windows
+cross-compile), финиш — ESP32-S3.
+
+## ТЕКУЩЕЕ СОСТОЯНИЕ (v1.0-rc + Exploration Memory v1 / UI redesign)
+Реализовано и проверено на хосте:
+- Fixed-point ядро Q16.16 (`fixed.h`), детерминированный xorshift32 RNG
+  (`rng.h`), синус/косинус через таблицу, sqrt/round/clamp.
+- MLP 46 → 32 → 5 (`IN=46, HID=32, OUT=5`), `sizeof(Genome)=6684` байт;
+  веса fixed-point, пластичность `w2` в течение жизни (eligibility traces,
+  reward-modulated Hebbian, reward centering, EMA alpha 0.01, клип
+  ±3.0), наследование генома с мутациями (INIT_MUTATIONS=5 для
+  основателей, INIT_SIGMA=0.1, MUT_SIGMA=0.2, MUT_RATE=0.1).
+- Мир 320×172 клеток (CELL_SIZE=2, 640×344 px), CA-пещеры
+  (`CA_FILL_PERCENT=45, CA_MIN_REGION=15, CA_ITERATIONS=5, CA_BORDER=2`),
+  фактическая плотность стен ~33–34%, еда с ресурсом 1..10 (FOOD_START=2000,
+  FOOD_MAX=4000, RESOURCE_MAX=10, респаун после съедания), закопанная еда
+  (BURIED_FOOD_PERCENT=70), истории посещённых клеток.
+- Модель C (непрерывное размножение): рождение при энергии
+  REPRO_THRESHOLD=114 (REPRO_COST=15, ребёнок 60), смерть от энергии/возраста
+  (MAX_AGE=5000), POP_MAX=128, POP_MIN=8, POP_INITIAL=64,
+  GENERATION_PERIOD=2000, TOTAL_TICKS=1000000. Модули модели A
+  (`evolution.h/.cpp`) сохранены и покрыты тестами, но основной рантайм —
+  модель C.
+- Сенсоры (46): позиция/энергия, направление и расстояние до ближайшей еды,
+  возраст, память последней еды, окно 5×5, предыдущие выходы, материал,
+  sin/cos heading, относительный пеленг еды (sin/cos θ_food−heading), stuck,
+  exploration_stagnation = min(ticks_since_new_cell,64)/64.
+- Память исследования: Organism.ticks_since_new_cell (uint8, сброс 0 при
+  новой клетке относительно 16-клеточного кольца истории, +1 при
+  повторном посещении, насыщение 255), exploration_events (счётчик
+  посещений новых для кольца клеток за жизнь; не уникальные клетки).
+  step_reward обновляет память на каждом тике; при рождении/сбросе поля
+  обнуляются.
+- Поведение: turn = clamp(out[0]*0.1, ±0.05), speed = clamp(out[1]+0.5, 0..1),
+  eat при out[2] > 0.3, dig/build при out[k] > 0.5; движение непрерывное по
+  heading с collision по фактической позиции (диагональ требует 3 свободные
+  клетки, slide X затем Y), dig/build нацелены по 8-направленному снапу
+  heading; инвентарь MAX_MATERIAL=2, DIG_COST=0.1, BUILD_COST=0.05,
+  MAX_WALL_PERCENT=65, drop_material при смерти. Ресурсы: ENERGY_START=100,
+  ENERGY_PER_TICK=0.05, ENERGY_PER_MOVE=0.01, ENERGY_PER_FOOD=10.
+- Визуализация `ecosystem_vis` (переработана): SDL3 + ImGui + OpenGL 3.2;
+  окно по умолчанию 1400×620 (min 1000×520), изменяемый размер; мир
+  занимает основную левую область, масштабируется/панорамируется
+  (wheel zoom 1..16, pan RMB/MMB), стены серые, еда зелёная, организмы —
+  цветные круги с направлением движения (цвет по линии, не серый/зелёный,
+  не зависит от энергии), выбранный организм с кольцом и ID. Справа
+  единая панель с вкладками Overview/Brain и прокруткой: Overview —
+  телеметрия мира/популяции, график avg/max_fit, управление (Pause/Step/
+  Shuffle/Speed 0.1..100x log/Reset view/Show trail), карточка выбранного
+  организма (ID/age/energy/food/ticks_since_new/stagnation/ring events/
+  last actions/brain eta/decay); Brain — схема 46→32→5, все входы с
+  названиями и значениями по группам (Exploration, State, Food & Memory,
+  Vision 5×5, Internal, Orientation), hidden-активации цветом/размером,
+  выходные карточки Turn/Speed/Eat/Dig/Build с raw-значением, сигналом,
+  фактическим действием и признаком расхождения; связи +/− синие/красные,
+  толщина=|w|, top-K для читаемости, клик по входу/нейрону/выходу
+  фокусирует связи, dotted-слой genome w2 отдельно от plastic w2.
+  Трейлы: показывается только траектория выбранного организма и
+  недавно исследованные клетки из его кольцевой истории (cyan→amber по
+  stagnation), переключатель Show trail; активность исследования также
+  показана stagnation-баром и цветом кольца. Отладочные CLI-аргументы:
+  `--seed=`, `--size=WxH`, `--zoom=`, `--select=cx,cy`, `--tab=brain|overview`,
+  `--frames=`, `--shot-frame=`, `--shot=`.
+- Headless-симулятор `ecosystem_sim`: 1M тиков, CSV с метриками периода
+  (pop, avg_energy, avg_age, births, deaths, avg_fit, avg_eta, avg_decay,
+  seed_adds, sat_pct, sat_out0..4_pct, avg_material, avg_builds,
+  avg_lifetime_fit, sat_turn_pct, speed_zero_pct, eat_trig_pct, at_food_pct,
+  avg_age_death, stuck_pct).
+- Тесты: 7/7 (`test_fixed, test_rng, test_world, test_brain, test_model_c,
+  test_plasticity, test_evolution`), 208/208 проверок в test_evolution
+  (включая exploration memory/sensor/determinism), test_model_c 100k.
+- Windows cross-compile: `dist/` = `ecosystem_sim.exe` + `ecosystem_vis.exe` +
+  SDL3.dll + libgcc_s_seh-1.dll + libstdc++-6.dll + libwinpthread-1.dll
+  (6 файлов), `dist_check` OK.
+- Seed: `sim_init(seed)` использует seed и для `world_reset(seed)`, и для
+  RNG начальной популяции; одинаковый seed даёт одинаковый мир/популяцию,
+  разные seed — разные, Shuffle пересоздаёт мир и популяцию с новым seed.
+
+Известные ограничения:
+- ESP32-S3 (фаза 4) не портирован; текущий код — хостовая версия.
+- Windows-бинарники проверены cross-сборкой, `file`/`objdump` и `dist_check`,
+  но не запускались на реальной Windows-машине (wine запрещён).
+- Debug-сборка `ecosystem_sim` на 1M тиков медленная; для длинных прогонов
+  можно собирать оптимизированный бинарь теми же исходниками.
+- `ecosystem_sim` (`main_host`) для воспроизводимых бенчмарков использует
+  фиксированные seed (1000u для мира, 12345u для RNG), в отличие от
+  `ecosystem_vis`, который использует переданный/временной seed.
+- `WEIGHT_DECAY`/`tanh_fixed`/`lamarckian_update` не используются в hot-path;
+  часть старых констант (CAVE_*, PATCH_*, SHOWCASE_*, WALL_RAY_LEN_LEGACY)
+  оставлена как UNUSED-совместимость.
+- Brain-схема в боковой панели требует вертикальной прокрутки (46 входов
+  и 32 hidden-нейрона не помещаются целиком в 620px высоты); окно можно
+  увеличить (`--size=WxH` или мышью).
 
 ## ЖЕЛЕЗО И РАНТАЙМ
-- Хост: Linux, сборка через CMake + Ninja
-- Windows: MinGW-w64 cross-compile. ЗАПУСК ТОЛЬКО НА WINDOWS (wine НЕ
-  используется, не проверять через wine).
-- Визуализация: SDL3 (release-3.4.x) + ImGui (docking, backend sdl3 + opengl3)
-- Будущее: ESP32-S3 (ESP-IDF), код должен переноситься без переписывания
+- Хост: Linux, CMake + Ninja, g++ (пресет `linux-debug`).
+- Windows: MinGW-w64 cross-compile (пресет `windows-cross`). ЗАПУСК ТОЛЬКО
+  НА WINDOWS (wine НЕ используется, не проверять через wine).
+- Визуализация: SDL3 (3.4.22 из `external/SDL`) + ImGui (docking, backend
+  sdl3 + opengl3 из `external/imgui`).
+- Будущее: ESP32-S3 (ESP-IDF), модули симуляции должны переноситься без
+  переписывания.
 - ЧИСЛА: fixed-point Q16.16 (int32_t). НИКАКОГО float в hot-path.
-  from_float/to_float — только для тестов и рендера (помечать TEST_ONLY).
+  from_float/to_float — только для тестов/рендера (TEST_ONLY).
 
 ## АРХИТЕКТУРНЫЙ ПРИНЦИП: «ОДИН МОЗГ — ДВА РАНТАЙМА»
 Модули brain, genome, plasticity, world, organism, evolution — чистый
-C++17, без ESP-IDF и без STL-контейнеров в hot-path (только std::array
-и статика). Один и тот же код на хосте и на плате. Меняется только main.
+C++17, без ESP-IDF и без STL-контейнеров в hot-path (только std::array и
+статика). Один и тот же код на хосте и на плате. Меняется только main.
 
 ## ДВУХЭТАПНАЯ МОДЕЛЬ РАЗМНОЖЕНИЯ
 - Фазы 0–5: МОДЕЛЬ A (поколенческая). Эпизод = EPISODE_TICKS тиков,
   потом все умирают, next_generation() создаёт новую популяцию
   (элита + турнир + кроссовер + мутация).
-- Фаза 6: переход на МОДЕЛЬ C (непрерывная). Рождение по достижению
-  REPRO_THRESHOLD энергии, смерть от энергии/возраста, популяция
-  саморегулируется. next_generation() исчезает.
-  Обе модели сосуществуют через #define MODEL_A / MODEL_C.
+- Фаза 6 / текущая архитектура: МОДЕЛЬ C (непрерывная). Рождение по
+  достижению REPRO_THRESHOLD энергии, смерть от энергии/возраста,
+  популяция саморегулируется. next_generation() в основном рантайме
+  не используется.
 
 ## ФАЗЫ
-0. Окружение + fixed-point ядро (RNG, MLP, геном) — СЕЙЧАС ЗДЕСЬ
-1. Эволюция фиксированной топологии (модель A)
-2. Пластичность в жизни (eligibility traces, reward-modulated Hebbian)
-3. Препятствия + истощаемые ресурсные пятна
-4. Порт на ESP32-S3 (TRAIN-режим)
-5. RENDER-режим на OLED (опционально)
-6. Переход на модель C (непрерывное размножение)
-7+. NEAT / ESP-NOW / хищник-жертва (за пределами набора)
+0. Окружение + fixed-point ядро — ВЫПОЛНЕНО.
+1. Эволюция фиксированной топологии (модель A) — ВЫПОЛНЕНО/покрыто тестами.
+2. Пластичность в жизни — ВЫПОЛНЕНО.
+3. Препятствия, CA-пещеры, еда/инвентарь/dig/build — ВЫПОЛНЕНО.
+4. Порт на ESP32-S3 (TRAIN-режим) — СЛЕДУЮЩАЯ ЗАДАЧА (не выполнено).
+5. RENDER-режим на OLED (опционально) — не начато.
+6. Переход на модель C (непрерывное размножение) — ВЫПОЛНЕНО.
+7+. NEAT / ESP-NOW / хищник-жертва — за пределами набора.
 
-## ФИКСИРОВАННЫЕ КОНСТАНТЫ (не менять без явной просьбы)
-GRID_W=32, GRID_H=32
-POP=32 (модель C: POP_MAX=64, POP_MIN=4)
-EPISODE_TICKS=500
-IN=12, HID=16, OUT=3 (dx, dy, eat)
-ELITE_COUNT=4, TOURNAMENT_K=3
-MUT_SIGMA=0.2, MUT_RATE=0.10
-ETA_START=0.01, DECAY_START=0.95
-WEIGHT_CLIP=3.0, WEIGHT_DECAY=0.999
-(все веса — fixed Q16.16)
+## АКТУАЛЬНЫЕ КОНСТАНТЫ (значения по умолчанию, не менять без просьбы)
+GRID_W=320, GRID_H=172, CELL_SIZE=2, GRID_PX=640, GRID_PY=344
+WINDOW_W=1400, WINDOW_H=620, GRID_X=10, GRID_Y=10, PANEL_W=500
+POP_MAX=128, POP_MIN=8, POP_INITIAL=64, POP=32 (legacy model A),
+EPISODE_TICKS=500 (legacy)
+IN=46, HID=32, OUT=5; sizeof(Genome)=6684
+MAX_TURN_PER_TICK=0.05, TURN_SCALE=0.1, SPEED_BIAS=0.5,
+DIR_SNAP_THRESH≈0.383, EAT_THRESHOLD=0.3
+CA_FILL_PERCENT=45, CA_MIN_REGION=15, CA_ITERATIONS=5, CA_BORDER=2,
+MAX_WALL_PERCENT=65
+FOOD_START=2000, FOOD_MAX=4000, RESOURCE_MAX=10,
+BURIED_FOOD_PERCENT=70
+ENERGY_START=100, ENERGY_PER_TICK=0.05, ENERGY_PER_MOVE=0.01,
+ENERGY_PER_FOOD=10, DIG_COST=0.1, BUILD_COST=0.05,
+MAX_MATERIAL=2, REPRO_THRESHOLD=114, REPRO_COST=15,
+REPRO_CHILD_ENERGY=60, MAX_AGE=5000
+INIT_MUTATIONS=5, INIT_SIGMA=0.1, MUT_SIGMA=0.2, MUT_RATE=0.1,
+ETA_START=0.01, ETA_MIN=0.002, ETA_MAX=0.05,
+DECAY_START=0.95, DECAY_MIN=0.85, DECAY_MAX=0.995,
+WEIGHT_CLIP=3.0, WEIGHT_DECAY=0.999 (UNUSED)
+GENERATION_PERIOD=2000, TOTAL_TICKS=1000000
+VISITED_HISTORY=16, TRAIL_LEN=50, PANEL_HIST=10
 
-## СЕНСОРЫ (IN=12, нормализованы)
+## СЕНСОРЫ (IN=46)
 0: x/GRID_W*2-1
 1: y/GRID_H*2-1
-2: energy/100
-3,4: dx,dy к ближайшей еде
+2: energy/ENERGY_START
+3,4: dx,dy к ближайшей еде (в клетках / GRID_W, GRID_H)
 5: 1/(1+dist) до ближайшей еды
-6,7,8: лучи стен (вперёд/влево/вправо, 1 если стена в 3 клетках)
-9: tick/EPISODE_TICKS
-10,11: «память» — последнее известное направление к еде
+6: age/MAX_AGE
+7,8: последнее известное dx,dy к еде (если ближайшая в радиусе 5)
+9..33: окно 5×5 (стена/закопанная еда/еда/пусто)
+34..38: prev_out[0..4]
+39: material/MAX_MATERIAL
+40,41: sin, cos heading
+42,43: sin, cos относительного пеленга еды (θ_food − heading)
+44: stuck (1 если collision заблокировал движение и организм не сдвинулся)
+45: exploration_stagnation = min(ticks_since_new_cell, 64)/64 ∈ [0, 1]
 
-## ДЕЙСТВИЯ (OUT=3)
-dx = clamp(round(out[0]), -1, 1)
-dy = clamp(round(out[1]), -1, 1)
-eat = out[2] > 0.5
+## ДЕЙСТВИЯ (OUT=5)
+turn = clamp(out[0]*TURN_SCALE, ±MAX_TURN_PER_TICK)
+speed = clamp(out[1]+SPEED_BIAS, 0, 1)
+eat = out[2] > EAT_THRESHOLD
+dig = out[3] > 0.5
+build = out[4] > 0.5
+Движение: new = pos + dir(heading)*speed с collision по фактической позиции
+(диагональный переход требует 3 свободные клетки: target + 2 corners;
+slide X, затем Y); dig/build проверяют клетку по 8-dir снапу heading.
 
 ## ПРАВИЛА (жёстко)
 1. Никаких динамических аллокаций в hot-path (только стек и статика).
@@ -72,61 +188,86 @@ eat = out[2] > 0.5
 3. Forward — двойной цикл, без виртуальных вызовов и абстракций.
 4. Eligibility trace — массив того же размера, что и пластичные веса.
 5. Награда центрируется: r = reward - reward_ema; ema += 0.01*(reward-ema).
-6. Веса клипаются в [-WEIGHT_CLIP, WEIGHT_CLIP] + decay 0.999 на тик.
+6. Веса клипаются в [-WEIGHT_CLIP, WEIGHT_CLIP]; per-tick decay 0.999 в
+   текущей пластичности не применяется (WEIGHT_DECAY оставлен неиспользуемым).
 7. RNG — свой xorshift32, сидируется, детерминирован. Никаких std::rand.
-8. Лог каждого «поколения» в CSV: gen,avg_fit,max_fit,avg_eta,avg_decay,
-   avg_lifetime,avg_pop.
-9. Код компилируется и на хосте (MinGW cross), и под ESP-IDF.
+8. CSV `ecosystem_sim` содержит метрики периода (см. «ТЕКУЩЕЕ СОСТОЯНИЕ»).
+9. Код компилируется и на хосте (g++/MinGW cross), и под ESP-IDF;
    #ifdef только в main.
 10. Никакого backprop — только локальная пластичность.
 11. Никаких TFLite/TensorFlow/ML-библиотек.
 12. Никаких std::vector/map/function в hot-path.
 13. Не менять архитектуру без явной просьбы.
 14. Не добавлять фичи будущих фаз раньше времени.
-15. Все внешние зависимости (SDL2, imgui и т.п.) лежат в external/
-    как исходники (git clone / распакованные архивы). FetchContent
-    НЕ используется — сборка должна работать офлайн.
-16. Результат сборки под Windows кладётся в ecosystem/dist/: ecosystem.exe +
-    SDL3.dll + libgcc_s_seh-1.dll + libstdc++-6.dll + libwinpthread-1.dll
-    + все ресурсы. dist/ — самодостаточная папка, которую можно скопировать
-    на Windows и запустить без установки чего-либо. Проверка состава —
-    цель dist_check (scripts/check_dist.cmake).
+15. Все внешние зависимости (SDL3, imgui и т.п.) лежат в external/ как
+    исходники. FetchContent НЕ используется — сборка должна работать офлайн.
+16. Результат Windows-сборки кладётся в ecosystem/dist/: ecosystem_sim.exe +
+    ecosystem_vis.exe + SDL3.dll + libgcc_s_seh-1.dll + libstdc++-6.dll +
+    libwinpthread-1.dll. dist/ — самодостаточная папка для копирования на
+    Windows. Проверка состава — цель dist_check (scripts/check_dist.cmake).
 17. wine НЕ используется. Проверка Windows-сборки — только на реальной
     Windows-машине (или виртуалке). На Linux проверяем: сборка прошла,
     dist/ содержит exe + DLL, `file` показывает PE32+ для exe и DLL,
     `objdump -p` показывает корректные импорты (без путей Linux).
 
+## СБОРКА И ЗАПУСК (актуальные команды)
+```sh
+cd ecosystem
+cmake --preset linux-debug
+cmake --build --preset linux-debug
+ctest --test-dir build/linux-debug --output-on-failure
+
+./build/linux-debug/ecosystem_sim > /tmp/sim.csv
+./build/linux-debug/ecosystem_vis
+# отладочные опции визуализации:
+# --frames=N --shot-frame=N --shot=path.ppm --seed=N --size=WxH
+# --zoom=Z --select=cx,cy --tab=brain|overview
+
+cmake --preset windows-cross
+cmake --build --preset windows-cross   # заполняет dist/ и запускает dist_check
+```
+
 ## СТРУКТУРА ФАЙЛОВ
-the_colony/
+<repo>/
   external/
-    SDL/                   (SDL3, release-3.4.x)
-    imgui/                 (docking, backend sdl3 + opengl3)
+    SDL/                   SDL3 3.4.22 (исходники, offline)
+    imgui/                 ImGui docking (исходники, offline)
   ecosystem/
     CMakeLists.txt
-    CMakePresets.json      (linux-debug, windows-cross)
-    MASTER_PROMPT.md       (этот файл)
+    CMakePresets.json      linux-debug, windows-cross
+    MASTER_PROMPT.md       этот файл (архитектура/статус/планы)
+    GPT_CHANGES.md         хронология фактических изменений
     src/
-      main.cpp             (хост; позже main_esp32.cpp)
-      config.h
-      fixed.h              (Q16.16, всё inline)
-      rng.h                (xorshift32, всё inline)
-      genome.h/.cpp
-      brain.h/.cpp
-      plasticity.h/.cpp
-      world.h/.cpp
-      organism.h/.cpp
-      evolution.h/.cpp     (модель A; в модели C — репродукция)
-      render.h/.cpp
+      config.h             константы и размерности
+      fixed.h              Q16.16 + sin/cos/sqrt/round
+      rng.h                xorshift32
+      layout.h             размеры мира/окна/панелей
+      genome.h/.cpp        Genome + мутации/кроссовер
+      brain.h/.cpp         forward / forward_plastic
+      plasticity.h/.cpp    eligibility traces, reward-modulated Hebbian
+      world.h/.cpp         мир, CA, еда, стены, закопанная еда
+      organism.h/.cpp      организм, sense/act, размножение, drop_material
+      evolution.h/.cpp     модель A (next_generation, tournament)
+      main_host.cpp        headless CSV-симулятор (цель ecosystem_sim)
+      sim_visual.h/.cpp    состояние/шаг визуальной симуляции (модель C)
+      render.h/.cpp        ImGui/SDL3-рендер карты, панелей, Brain
+      main_visual.cpp      окно/цикл визуализации (цель ecosystem_vis)
     tests/
+      test_runner.h
       test_fixed.cpp
       test_rng.cpp
+      test_world.cpp
       test_brain.cpp
-      ...
+      test_model_c.cpp
+      test_plasticity.cpp
+      test_evolution.cpp
     scripts/
-      make_dist.cmake      (копирует exe + нужные DLL в dist/)
-      check_dist.cmake     (цель dist_check: все импорты в dist/, без лишних DLL)
-    dist/                  (результат windows-cross: exe + DLL + ресурсы)
-  third_party/             (только если что-то не лежит в external/)
+      make_dist.cmake      копирует exe + DLL в dist/
+      check_dist.cmake     dist_check: импорты и состав dist/
+    dist/                  генерируется windows-cross (не коммитится)
+```
+Целевые исполняемые файлы: `ecosystem_sim`, `ecosystem_vis` и тестовые
+бинарники. Отдельного stub-executable в проекте нет.
 
 ## ПРОЦЕСС РАБОТЫ
 - Ты (агент) получаешь ОДНУ задачу (одну фазу или подфазу) за раз.
@@ -139,12 +280,13 @@ the_colony/
   и по каким критериям считаешь задачу выполненной.
 
 ## ТЕКУЩИЙ СТАТУС (обновлять после каждой фазы)
-Фаза: 2
+Этап: v1.0-rc (хост Linux + Windows cross); следующая задача — фаза 4 (ESP32-S3)
 Выполнено:
 - 0-A: окружение проверено; скелет ecosystem/ (CMake + пресеты linux-debug/windows-cross);
   SDL3 3.4.22 + ImGui docking (sdl3+opengl3); окно 800x600 с авто-выходом 3 с;
-  windows-cross dist/ = ecosystem.exe + SDL3.dll + libgcc_s_seh-1.dll +
-  libstdc++-6.dll + libwinpthread-1.dll; цель dist_check проходит.
+  windows-cross dist/ (stub-цель позже удалена) + SDL3.dll +
+  libgcc_s_seh-1.dll + libstdc++-6.dll + libwinpthread-1.dll; dist_check
+  проходит.
 - 0-B: fixed.h Q16.16 (add/sub/mul/div/clamp_fixed/abs_fixed, TEST_ONLY from_float/to_float);
   test_fixed — 21017/21017; worst-case mul 0.000493, div 0.000050.
 - 0-C: rng.h xorshift32 (seed(0)->1, next_fixed, next_gauss_fixed RNG_ONLY, next_int
@@ -165,7 +307,7 @@ the_colony/
   TRAIL_LEN=50, PANEL_HIST=10, NUM_SPEEDS=4; окно 1024x700, сетка/еда/организмы
   по энергии, trail best (жёлтый, fading), панель Control с кнопками;
   проверено 1800 кадров (~30 с, exit 0), скриншот /tmp/vis_final.png;
-  windows-cross: dist/ = ecosystem.exe + ecosystem_sim.exe + ecosystem_vis.exe +
+  windows-cross: dist/ = ecosystem_sim.exe + ecosystem_vis.exe +
   SDL3.dll + libgcc_s_seh-1.dll + libstdc++-6.dll + libwinpthread-1.dll,
   dist_check OK (7 файлов, импорты всех трёх exe); ctest 4/4; ecosystem_sim
   без изменений (first10=0.0090, last10=2.0840).
@@ -760,5 +902,25 @@ the_colony/
   avg_material L10=1.176; wall_pct=34.16%. Откатов не потребовалось.
   /tmp/vis_hid32.png, /tmp/vis_hid32_big.png (Brain in45/h32/out5);
   windows-cross dist_check OK.
+- Seed fix + remove stub + docs: sim_init использует world_reset(seed)
+  (было 1000u), одинаковый seed даёт одинаковые мир/популяцию, разные —
+  разные, Shuffle пересоздаёт мир и популяцию. Удалён stub-executable
+  (его CMake-цель, src/main.cpp и файл из dist/); в сборке
+  остались ecosystem_sim, ecosystem_vis, тесты. dist_check OK (6 файлов).
+  MASTER_PROMPT актуализирован; создан GPT_CHANGES.md. Чистая конфигурация
+  CMake, ctest 7/7, ecosystem_vis запущен и снял скриншот.
+- Exploration Memory v1 + UI redesign: IN 45->46, sizeof(Genome)=6684;
+  Organism.ticks_since_new_cell (uint8 sat.255), exploration_events;
+  step_reward updates reset/increment/event; in[45]=min(ticks,64)/64;
+  RenderView расширен (stagnation, ticks, events, action flags, heading,
+  sel_hist, w2_genome, food_total/wall_pct); визуализация переработана:
+  новый layout 1400x620/PANEL_W=500, вкладки Overview/Brain, мир с
+  читаемыми стенами/едой/организмами и направлением, трейл+explored
+  клетки только выбранного с toggle, Brain-схема 46->32->5 с группами
+  входов, значениями, hidden-активациями, output-карточками сигнал/факт,
+  focus по клику, +/− весами, dotted genome w2. Новый CLI --tab=.
+  Тесты: sizeof 6684, test_evolution 208/208 добавлены reset/increment/
+  saturation/sensor range/determinism; ctest 7/7; render_readonly=yes;
+  sensor_ok=yes (harness), скриншоты overview/brain; windows-cross OK.
 Следующий шаг: ждать команду (фаза 4 — порт на ESP32-S3)
 Известные проблемы: реальный запуск Windows-exe не проверен; <cstdlib> конфликтует с fixed div; не включать в файлах с fixed.h; модель C требует INIT_MUTATIONS=700 для bootstrap (иначе 0 рождений); B-fix: pop avg last20 ~20.3 (близко к нижней границе 20), births≈deaths; patch.count уменьшается при поедании; Эксперимент tanh (неудачный): sat% 94.2% → 96.3% (не решает 45°), avg_fit 20.5 → 15.5 (−25%). Откачено. 45° — эволюционный оптимум для простого мира, не баг. tanh_fixed оставлен в fixed.h как неиспользуемая утилита; зрение 5x5+prev_out: sat_pct стал 100%, avg_fit 19.1 (-7%), pop 20.65; digging/dig-fix: avg_material last10=0; caves: без инвентаря стены сносились за 2 периода; inventory2+build: dig и build используются (avg_material L10 0.044, avg_builds L10 33.96), avg_fit 30.12, pop avg20 13.15; food resource 1..5 + respawn + drop_material: avg_fit 157.1, avg_material L10 0.699, avg_builds L10 238.7, pop залип в 64 (POP_MAX); big world 320x172 CA54→52 + food2000 + build0.5 + maxwalls65: main seed всё ещё коллапсирует (pop10.95, fit29.7→13.4, seeds1072, builds274), test seed наоборот залипает в POP_MAX (127.8, fit растёт 59→63); sat100%/хаотичный dig-build — корень проблемы

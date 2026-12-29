@@ -27,6 +27,8 @@ struct Organism {
     fixed prev_out[OUT];  // previous tick's output (recurrent memory)
     fixed material;       // inventory, accumulated by digging
     uint8_t stuck;        // 1 if blocked move left organism unmoved last tick
+    uint8_t ticks_since_new_cell;  // saturates at 255
+    uint16_t exploration_events;   // visits of cells absent from ring history
 };
 
 void organism_reset(Organism& o, World& w, Rng& rng,

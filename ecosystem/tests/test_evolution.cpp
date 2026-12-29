@@ -203,6 +203,30 @@ int main() {
     }
 
     {
+        // Exploration stagnation sensor: min(ticks_since_new_cell, 64)/64.
+        World w;
+        clear_world(w);
+        Organism o = make_org(5, 5);
+        fixed in[IN];
+        o.ticks_since_new_cell = 0;
+        organism_sense(o, w, in);
+        CHECK_EQ(in[45], 0);
+        o.ticks_since_new_cell = 32;
+        organism_sense(o, w, in);
+        CHECK_EQ(in[45], FIXED_ONE / 2);
+        o.ticks_since_new_cell = 64;
+        organism_sense(o, w, in);
+        CHECK_EQ(in[45], FIXED_ONE);
+        o.ticks_since_new_cell = 65;
+        organism_sense(o, w, in);
+        CHECK_EQ(in[45], FIXED_ONE);
+        o.ticks_since_new_cell = 255;
+        organism_sense(o, w, in);
+        CHECK_EQ(in[45], FIXED_ONE);
+        CHECK(in[45] >= 0 && in[45] <= FIXED_ONE);
+    }
+
+    {
         // Basic move east: heading 0, speed 1.
         World w;
         clear_world(w);
@@ -509,6 +533,28 @@ int main() {
         o2.heading = 0;
         organism_act(o2, w, out, nullptr, 0);
         CHECK_EQ(o2.stuck, 0);
+    }
+
+    {
+        // Exploration memory: reset on new cell, increment on revisit,
+        // saturate at max uint8_t, count exploration events.
+        Organism o{};
+        o.x = add(from_int(3), FIXED_ONE / 2);
+        o.y = add(from_int(3), FIXED_ONE / 2);
+        o.alive = true;
+        (void)step_reward(o, false);
+        CHECK_EQ(o.ticks_since_new_cell, 0);
+        CHECK_EQ(o.exploration_events, 1);
+        (void)step_reward(o, false);
+        CHECK_EQ(o.ticks_since_new_cell, 1);
+        CHECK_EQ(o.exploration_events, 1);
+        for (int i = 0; i < 300; ++i) (void)step_reward(o, false);
+        CHECK_EQ(o.ticks_since_new_cell, 255);
+        CHECK_EQ(o.exploration_events, 1);
+        o.x = add(from_int(4), FIXED_ONE / 2);
+        (void)step_reward(o, false);
+        CHECK_EQ(o.ticks_since_new_cell, 0);
+        CHECK_EQ(o.exploration_events, 2);
     }
 
     {
@@ -978,6 +1024,38 @@ int main() {
         double l10 = static_cast<double>(last10) / (10.0 * POP);
         std::printf("evolution: first10_avg=%.4f last10_avg=%.4f\n", f10, l10);
         CHECK(l10 > f10);
+    }
+
+    {
+        // Same seed gives the same exploration/behaviour trajectory.
+        struct Snap { fixed x, y; int16_t food; uint16_t events; uint8_t ticks; };
+        auto run = [](uint32_t seed) -> Snap {
+            Rng rng;
+            rng.seed(seed);
+            World w;
+            world_reset(w, seed);
+            Organism o{};
+            organism_reset(o, w, rng, nullptr, 0);
+            Genome g;
+            randomize_genome(g, rng);
+            for (int t = 0; t < 120; ++t) {
+                fixed in[IN], out[OUT];
+                organism_sense(o, w, in);
+                forward(g, in, out);
+                bool ate = organism_act(o, w, out, nullptr, 0);
+                (void)step_reward(o, ate);
+                w.tick++;
+                if (!o.alive) break;
+            }
+            return {o.x, o.y, o.food_eaten, o.exploration_events, o.ticks_since_new_cell};
+        };
+        Snap a = run(777);
+        Snap b = run(777);
+        CHECK_EQ(a.x, b.x);
+        CHECK_EQ(a.y, b.y);
+        CHECK_EQ(a.food, b.food);
+        CHECK_EQ(a.events, b.events);
+        CHECK_EQ(a.ticks, b.ticks);
     }
 
     TEST_SUMMARY();
