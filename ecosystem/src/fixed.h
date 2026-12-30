@@ -21,18 +21,27 @@ inline constexpr int32_t to_int(fixed x) noexcept {
     return x >> FIXED_SHIFT;
 }
 
+inline fixed fixed_from_u32_bits(uint32_t u) noexcept {
+    if (u <= 0x7FFFFFFFu) return static_cast<fixed>(u);
+    return static_cast<fixed>(static_cast<int32_t>(u - 0x80000000u) + INT32_MIN);
+}
+
 inline fixed add(fixed a, fixed b) noexcept {
-    return static_cast<fixed>(static_cast<uint32_t>(a) + static_cast<uint32_t>(b));
+    uint32_t u = static_cast<uint32_t>(a) + static_cast<uint32_t>(b);
+    return fixed_from_u32_bits(u);
 }
 
 inline fixed sub(fixed a, fixed b) noexcept {
-    return static_cast<fixed>(static_cast<uint32_t>(a) - static_cast<uint32_t>(b));
+    uint32_t u = static_cast<uint32_t>(a) - static_cast<uint32_t>(b);
+    return fixed_from_u32_bits(u);
 }
 
-// Both operands are widened to int64_t before multiplication, so the product cannot overflow.
-// The final narrowing conversion back to int32_t is implementation-defined (not UB) on overflow.
 inline fixed mul(fixed a, fixed b) noexcept {
-    return static_cast<fixed>((static_cast<int64_t>(a) * static_cast<int64_t>(b)) >> FIXED_SHIFT);
+    uint64_t ua = static_cast<uint64_t>(static_cast<int64_t>(a));
+    uint64_t ub = static_cast<uint64_t>(static_cast<int64_t>(b));
+    uint64_t up = ua * ub;
+    uint32_t bits = static_cast<uint32_t>(up >> FIXED_SHIFT);
+    return fixed_from_u32_bits(bits);
 }
 
 // Shift is applied after widening to int64_t. Caller must guarantee b != 0.
