@@ -2,11 +2,12 @@
 #include <cstdint>
 
 #include "layout.h"
+#include "input_layout.h"
 
 constexpr int VIEW_GRID_W = GRID_W;
 constexpr int VIEW_GRID_H = GRID_H;
 constexpr int VIEW_POP = 128;
-constexpr int VIEW_IN = 46;
+constexpr int VIEW_IN = IN;
 constexpr int VIEW_HID = 32;
 constexpr int VIEW_OUT = 5;
 constexpr int VIEW_TRAIL_LEN = 50;
@@ -87,6 +88,10 @@ struct RenderView {
     float brain_stagnation;
     int brain_exploration_events;
     uint8_t brain_action_flags;
+    int8_t last_action_result[ACTION_COUNT];   // -1 fail, 0 none, +1 success
+    uint8_t last_action_reason[ACTION_COUNT];  // per-action failure reason code
+    uint8_t recent_food_timer;
+    uint8_t recent_fail_timer;
     bool brain_snapshot_valid;
     uint32_t brain_snapshot_tick;
     int brain_food_mem_x;

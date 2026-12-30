@@ -196,7 +196,7 @@ void sim_advance_tick() {
     for (int i = 0; i < POP_MAX; ++i) {
         if (!g_sim.orgs[i].alive) continue;
         fixed in[IN], out[OUT], h[HID];
-        organism_sense(g_sim.orgs[i], g_sim.world, in);
+        organism_sense(g_sim.orgs[i], g_sim.world, in, g_sim.orgs, POP_MAX);
         forward_plastic(g_sim.orgs[i], g_sim.genomes[i], in, out, h);
         {
             BrainSnapshot& snap = g_sim.brain_snaps[i];
@@ -461,6 +461,12 @@ const RenderView& render_view() {
         v.brain_stagnation = static_cast<float>(st) / 64.0f;
         v.brain_exploration_events = g_sim.orgs[bi].exploration_events;
         v.brain_action_flags = g_sim.last_action_flags[bi];
+        for (int a = 0; a < ACTION_COUNT; ++a) {
+            v.last_action_result[a] = g_sim.orgs[bi].last_action_result[a];
+            v.last_action_reason[a] = g_sim.orgs[bi].last_action_reason[a];
+        }
+        v.recent_food_timer = g_sim.orgs[bi].recent_food_timer;
+        v.recent_fail_timer = g_sim.orgs[bi].recent_fail_timer;
         v.brain_food_mem_x = g_sim.orgs[bi].food_mem_x;
         v.brain_food_mem_y = g_sim.orgs[bi].food_mem_y;
         v.brain_food_mem_valid = g_sim.orgs[bi].food_mem_valid != 0;
@@ -485,6 +491,12 @@ const RenderView& render_view() {
         v.brain_stagnation = 0;
         v.brain_exploration_events = 0;
         v.brain_action_flags = 0;
+        for (int a = 0; a < ACTION_COUNT; ++a) {
+            v.last_action_result[a] = 0;
+            v.last_action_reason[a] = 0;
+        }
+        v.recent_food_timer = 0;
+        v.recent_fail_timer = 0;
         v.brain_food_mem_x = 0;
         v.brain_food_mem_y = 0;
         v.brain_food_mem_valid = false;

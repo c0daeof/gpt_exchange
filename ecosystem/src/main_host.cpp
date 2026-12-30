@@ -54,7 +54,7 @@ int main() {
             fixed in[IN];
             fixed out[OUT];
             fixed h[HID];
-            organism_sense(orgs[i], w, in);
+            organism_sense(orgs[i], w, in, orgs, POP_MAX);
             forward_plastic(orgs[i], genomes[i], in, out, h);
             fixed mat_before = orgs[i].material;
             period_sat_total++;

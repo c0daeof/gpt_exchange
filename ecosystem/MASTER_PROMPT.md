@@ -8,6 +8,12 @@ C++17-проект: популяция организмов в общем мир
 cross-compile), финиш — ESP32-S3.
 
 ## ТЕКУЩЕЕ СОСТОЯНИЕ (v1.0-rc + Exploration Memory v1 / UI redesign)
+
+> Актуально после **Task 11.1 (Rich Sensory Inputs & Action Feedback)**:
+> `IN=70` (legacy 0..45 + новые сенсоры/action feedback 46..69), `HID=32`, `OUT=5`,
+> `sizeof(Genome)=9756`. Подробная карта входов, lifecycle feedback и правило
+> будущей памяти (8–16 каналов, пока не реализована) — в `PROJECT_STATE.md`.
+> Описание ниже (IN=46 и т.д.) отражает состояние до Task 11.1.
 Реализовано и проверено на хосте:
 - Fixed-point ядро Q16.16 (`fixed.h`), детерминированный xorshift32 RNG
   (`rng.h`), синус/косинус через таблицу, sqrt/round/clamp.

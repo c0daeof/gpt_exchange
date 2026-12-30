@@ -2,6 +2,7 @@
 #include "fixed.h"
 
 #include "layout.h"
+#include "input_layout.h"
 constexpr int POP = 32;
 constexpr int EPISODE_TICKS = 500;  // model A only; not used in model C
 
@@ -21,10 +22,33 @@ constexpr int MAX_MATERIAL = 2;
 constexpr int OUT = 5;
 static_assert(OUT == 5, "OUT must be 5");
 
-// IN = 9 base + 25 window + OUT prev_out + 1 material + 2 (sin/cos heading)
-//      + 2 relative bearing (sin/cos food-heading) + 1 stuck + 1 exploration
-constexpr int IN = 9 + WINDOW_CELLS + OUT + 1 + 2 + 2 + 1 + 1;
-static_assert(IN == 46, "IN must be 46");
+// Legacy sensors 0..45: indices and meaning are frozen.
+// IN_LEGACY = 9 base + 25 window + OUT prev_out + 1 material + 2 (sin/cos heading)
+//           + 2 relative bearing (sin/cos food-heading) + 1 stuck + 1 exploration
+static_assert(IN_LEGACY_END == 9 + WINDOW_CELLS + OUT + 1 + 2 + 2 + 1 + 1,
+              "legacy IN must be 46");
+
+// Food stage encoding (value normalized to [0,1] as code / 3).
+// PlantState values: SEED=0, GROWING=1, MATURE=2, DEPLETED=3.
+// Code 0 = none/unknown; GROWING=1/3, MATURE=2/3, DEPLETED=1.0.
+constexpr fixed STAGE_NORM[4] = {0, FIXED_ONE / 3, (FIXED_ONE * 2) / 3, FIXED_ONE};
+
+// Action feedback lifecycle: result/reason reflect the last organism tick and
+// are overwritten every organism_act(); timers decay by 1 per tick from
+// RECENT_EVENT_WINDOW and reset at birth/reset.
+constexpr fixed RECENT_NORM_STEP = FIXED_ONE / RECENT_EVENT_WINDOW;
+constexpr fixed ACTION_RESULT_FAIL = -FIXED_ONE;
+constexpr fixed ACTION_RESULT_NONE = 0;
+constexpr fixed ACTION_RESULT_SUCCESS = FIXED_ONE;
+constexpr fixed ACTION_REASON_NORM[ACTION_REASON_MAX + 1] = {
+    0,
+    from_float(1.0f / 6.0f),
+    from_float(2.0f / 6.0f),
+    from_float(3.0f / 6.0f),
+    from_float(4.0f / 6.0f),
+    from_float(5.0f / 6.0f),
+    from_float(6.0f / 6.0f)
+};
 
 constexpr fixed MAX_TURN_PER_TICK = from_float(0.05f);
 constexpr fixed DIR_SNAP_THRESH = from_float(0.383f);

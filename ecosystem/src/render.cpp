@@ -490,6 +490,64 @@ static void draw_fit_chart(const RenderView& view) {
     }
 }
 
+static const char* move_fail_name(uint8_t c) {
+    switch (c) {
+        case MOVE_FAIL_WALL: return "wall";
+        case MOVE_FAIL_BOUNDS: return "bounds";
+        case MOVE_FAIL_ORGANISM: return "organism";
+        case MOVE_FAIL_OTHER: return "other";
+        default: return "";
+    }
+}
+static const char* eat_fail_name(uint8_t c) {
+    switch (c) {
+        case EAT_FAIL_NO_FOOD: return "no food";
+        default: return "";
+    }
+}
+static const char* dig_fail_name(uint8_t c) {
+    switch (c) {
+        case DIG_FAIL_NO_WALL: return "no wall";
+        case DIG_FAIL_BOUNDS: return "bounds";
+        case DIG_FAIL_MATERIAL_FULL: return "material full";
+        case DIG_FAIL_OTHER: return "other";
+        default: return "";
+    }
+}
+static const char* build_fail_name(uint8_t c) {
+    switch (c) {
+        case BUILD_FAIL_TARGET_WALL: return "target wall";
+        case BUILD_FAIL_TARGET_FOOD: return "target food";
+        case BUILD_FAIL_TARGET_ORGANISM: return "target organism";
+        case BUILD_FAIL_BOUNDS: return "bounds";
+        case BUILD_FAIL_NO_MATERIAL: return "no material";
+        case BUILD_FAIL_WALL_LIMIT: return "wall limit";
+        default: return "";
+    }
+}
+static void draw_action_feedback_summary(const RenderView& view) {
+    static const char* names[ACTION_COUNT] = {"move", "eat", "dig", "build"};
+    const char* (*reason_fns[ACTION_COUNT])(uint8_t) = {
+        move_fail_name, eat_fail_name, dig_fail_name, build_fail_name
+    };
+    ImGui::TextColored(col_text_dim(), "Action feedback (last tick):");
+    for (int a = 0; a < ACTION_COUNT; ++a) {
+        if (a > 0) ImGui::SameLine();
+        int8_t r = view.last_action_result[a];
+        if (r > 0) {
+            ImGui::TextColored(col_food(), " %s OK", names[a]);
+        } else if (r < 0) {
+            const char* rn = reason_fns[a](view.last_action_reason[a]);
+            if (rn[0] != 0) ImGui::TextColored(col_neg(), " %s FAIL(%s)", names[a], rn);
+            else ImGui::TextColored(col_neg(), " %s FAIL", names[a]);
+        } else {
+            ImGui::TextColored(col_text_dim(), " %s none", names[a]);
+        }
+    }
+    ImGui::TextColored(col_text_dim(), "Recent food %u/%d ticks   recent fail %u/%d ticks",
+                       static_cast<unsigned>(view.recent_food_timer), RECENT_EVENT_WINDOW,
+                       static_cast<unsigned>(view.recent_fail_timer), RECENT_EVENT_WINDOW);
+}
 static void draw_brain_tab(const RenderView& view) {
     if (view.brain_idx < 0) {
         ImGui::TextColored(col_text_dim(), "No living organism to inspect.");
@@ -517,6 +575,7 @@ static void draw_brain_tab(const RenderView& view) {
     }
     ImGui::TextColored(col_text_dim(), "Brain snapshot: tick %u  (read-only, last decision)",
                        view.brain_snapshot_tick);
+    draw_action_feedback_summary(view);
     ImGui::Text("eta %.4f   decay %.4f   plastic |dw2| %.4f",
                 static_cast<double>(view.brain_eta), static_cast<double>(view.brain_decay),
                 static_cast<double>(view.plastic_delta));
@@ -572,24 +631,28 @@ static void draw_brain_tab(const RenderView& view) {
     ImGui::TextColored(sel_type ? col_warn() : col_text_dim(), "%s", sel_text);
 
     ImGui::BeginChild("BrainCanvas", ImVec2(0.0f, 0.0f), false,
-                      ImGuiWindowFlags_HorizontalScrollbar);
+                      ImGuiWindowFlags_HorizontalScrollbar | ImGuiWindowFlags_AlwaysVerticalScrollbar);
     ImVec2 origin = ImGui::GetCursorScreenPos();
     ImVec2 avail = ImGui::GetContentRegionAvail();
     float cw = avail.x;
     if (cw < 440.0f) cw = 440.0f;
 
-    const int GROUP_COUNT = 6;
+    const int GROUP_COUNT = 11;
     static const char* group_names[GROUP_COUNT] = {
-        "EXPLORATION", "STATE", "FOOD & MEMORY", "VISION 5x5", "INTERNAL", "ORIENTATION"
+        "EXPLORATION", "STATE", "FOOD & MEMORY", "VISION 5x5", "INTERNAL", "ORIENTATION",
+        "FOOD EXTRA", "AFFORDANCE", "OTHER ORGANS", "INTERNAL EXTRA", "ACTION FEEDBACK"
     };
     static const ImU32 group_cols[GROUP_COUNT] = {
         IM_COL32(255, 196, 92, 255), IM_COL32(118, 205, 255, 255),
         IM_COL32(135, 230, 180, 255), IM_COL32(170, 190, 235, 255),
-        IM_COL32(190, 160, 245, 255), IM_COL32(120, 220, 225, 255)
+        IM_COL32(190, 160, 245, 255), IM_COL32(120, 220, 225, 255),
+        IM_COL32(135, 235, 150, 255), IM_COL32(255, 205, 120, 255),
+        IM_COL32(235, 150, 190, 255), IM_COL32(180, 170, 245, 255),
+        IM_COL32(255, 155, 110, 255)
     };
 
     int row_sensor[VIEW_IN];
-    char row_label[VIEW_IN][24];
+    char row_label[VIEW_IN][32];
     int row_group[VIEW_IN];
     int nrows = 0;
     auto add_row = [&](int idx, const char* nm, int g) {
@@ -628,6 +691,30 @@ static void draw_brain_tab(const RenderView& view) {
     add_row(41, "cos heading", 5);
     add_row(42, "local brg sin", 5);
     add_row(43, "local brg cos", 5);
+    add_row(IN_FOOD_UNDER, "food under", 6);
+    add_row(IN_FOOD_UNDER_RESOURCE, "under res", 6);
+    add_row(IN_FOOD_UNDER_STAGE, "under stage", 6);
+    add_row(IN_FOOD_NEAR_RESOURCE, "near res", 6);
+    add_row(IN_FOOD_NEAR_STAGE, "near stage", 6);
+    add_row(IN_AHEAD_FREE, "ahead free", 7);
+    add_row(IN_AHEAD_WALL, "ahead wall", 7);
+    add_row(IN_AHEAD_OTHER_ORG, "ahead org", 7);
+    add_row(IN_CAN_DIG, "can dig", 7);
+    add_row(IN_CAN_BUILD, "can build", 7);
+    add_row(IN_OTHER_NEARBY, "other nearby", 8);
+    add_row(IN_OTHER_BEARING_SIN, "other brg sin", 8);
+    add_row(IN_OTHER_BEARING_COS, "other brg cos", 8);
+    add_row(IN_ENERGY_NORM, "energy norm", 9);
+    add_row(IN_RECENT_FOOD, "recent food", 9);
+    add_row(IN_RECENT_FAIL, "recent fail", 9);
+    add_row(IN_ACTION_MOVE_RESULT, "move result", 10);
+    add_row(IN_ACTION_EAT_RESULT, "eat result", 10);
+    add_row(IN_ACTION_DIG_RESULT, "dig result", 10);
+    add_row(IN_ACTION_BUILD_RESULT, "build result", 10);
+    add_row(IN_ACTION_MOVE_REASON, "move reason", 10);
+    add_row(IN_ACTION_EAT_REASON, "eat reason", 10);
+    add_row(IN_ACTION_DIG_REASON, "dig reason", 10);
+    add_row(IN_ACTION_BUILD_REASON, "build reason", 10);
 
     const float row_h = 14.0f;
     const float header_h = 17.0f;
@@ -1130,6 +1217,7 @@ static void draw_overview_tab(const RenderView& view, bool paused, float speed_m
         badge((f & ACT_DUG) != 0, "dug", col_warn());
         badge((f & ACT_BUILT) != 0, "built", col_accent());
         if (!any) ImGui::TextColored(col_text_dim(), "idle");
+        draw_action_feedback_summary(view);
         ImGui::Text("Brain eta %.4f   decay %.4f", static_cast<double>(view.brain_eta),
                     static_cast<double>(view.brain_decay));
     }
