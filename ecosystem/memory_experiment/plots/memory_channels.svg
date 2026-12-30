@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
+<rect width="100%" height="100%" fill="white"/>
+<text x="480.0" y="22" text-anchor="middle" font-family="sans-serif" font-size="16">Memory channels: mean |value| per channel (averaged over periods/seeds)</text>
+<line x1="70" y1="450" x2="900" y2="450" stroke="black"/>
+<line x1="70" y1="60" x2="70" y2="450" stroke="black"/>
+<line x1="70" y1="450.0" x2="900" y2="450.0" stroke="#ddd"/>
+<text x="64" y="454.0" text-anchor="end" font-family="sans-serif" font-size="11">0</text>
+<line x1="70" y1="352.5" x2="900" y2="352.5" stroke="#ddd"/>
+<text x="64" y="356.5" text-anchor="end" font-family="sans-serif" font-size="11">0.275</text>
+<line x1="70" y1="255.0" x2="900" y2="255.0" stroke="#ddd"/>
+<text x="64" y="259.0" text-anchor="end" font-family="sans-serif" font-size="11">0.55</text>
+<line x1="70" y1="157.5" x2="900" y2="157.5" stroke="#ddd"/>
+<text x="64" y="161.5" text-anchor="end" font-family="sans-serif" font-size="11">0.825</text>
+<line x1="70" y1="60.0" x2="900" y2="60.0" stroke="#ddd"/>
+<text x="64" y="64.0" text-anchor="end" font-family="sans-serif" font-size="11">1.1</text>
+<text x="485.0" y="484" text-anchor="middle" font-family="sans-serif" font-size="12">channel</text>
+<text x="18" y="255.0" transform="rotate(-90 18 255.0)" text-anchor="middle" font-family="sans-serif" font-size="12">mean |memory|</text>
+<rect x="130" y="105.7" width="60" height="344.3" fill="#1f77b4"/>
+<rect x="190" y="450.0" width="60" height="0.0" fill="#d62728"/>
+<text x="190" y="472" text-anchor="middle" font-family="sans-serif" font-size="11">ch0</text>
+<rect x="285" y="105.7" width="60" height="344.3" fill="#1f77b4"/>
+<rect x="345" y="450.0" width="60" height="0.0" fill="#d62728"/>
+<text x="345" y="472" text-anchor="middle" font-family="sans-serif" font-size="11">ch1</text>
+<rect x="440" y="105.7" width="60" height="344.3" fill="#1f77b4"/>
+<rect x="500" y="450.0" width="60" height="0.0" fill="#d62728"/>
+<text x="500" y="472" text-anchor="middle" font-family="sans-serif" font-size="11">ch2</text>
+<rect x="595" y="105.8" width="60" height="344.2" fill="#1f77b4"/>
+<rect x="655" y="450.0" width="60" height="0.0" fill="#d62728"/>
+<text x="655" y="472" text-anchor="middle" font-family="sans-serif" font-size="11">ch3</text>
+<rect x="750" y="105.8" width="60" height="344.2" fill="#1f77b4"/>
+<rect x="810" y="450.0" width="60" height="0.0" fill="#d62728"/>
+<text x="810" y="472" text-anchor="middle" font-family="sans-serif" font-size="11">ch4</text>
+<rect x="905" y="105.7" width="60" height="344.3" fill="#1f77b4"/>
+<rect x="965" y="450.0" width="60" height="0.0" fill="#d62728"/>
+<text x="965" y="472" text-anchor="middle" font-family="sans-serif" font-size="11">ch5</text>
+<rect x="1060" y="105.8" width="60" height="344.2" fill="#1f77b4"/>
+<rect x="1120" y="450.0" width="60" height="0.0" fill="#d62728"/>
+<text x="1120" y="472" text-anchor="middle" font-family="sans-serif" font-size="11">ch6</text>
+<rect x="1215" y="105.9" width="60" height="344.1" fill="#1f77b4"/>
+<rect x="1275" y="450.0" width="60" height="0.0" fill="#d62728"/>
+<text x="1275" y="472" text-anchor="middle" font-family="sans-serif" font-size="11">ch7</text>
+<text x="700" y="40" font-family="sans-serif" font-size="12" fill="#1f77b4">A</text>
+<text x="740" y="40" font-family="sans-serif" font-size="12" fill="#d62728">B</text>
+</svg>

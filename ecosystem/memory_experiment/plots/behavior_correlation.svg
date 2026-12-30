@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520">
+<rect width="100%" height="100%" fill="white"/>
+<text x="480.0" y="22" text-anchor="middle" font-family="sans-serif" font-size="16">Memory/action statistical association (A; mean |Pearson r| over channels, intervals, seeds)</text>
+<line x1="70" y1="440" x2="900" y2="440" stroke="black"/>
+<line x1="70" y1="60" x2="70" y2="440" stroke="black"/>
+<line x1="70" y1="440.0" x2="900" y2="440.0" stroke="#ddd"/>
+<text x="64" y="444.0" text-anchor="end" font-family="sans-serif" font-size="11">0</text>
+<line x1="70" y1="345.0" x2="900" y2="345.0" stroke="#ddd"/>
+<text x="64" y="349.0" text-anchor="end" font-family="sans-serif" font-size="11">0.003</text>
+<line x1="70" y1="250.0" x2="900" y2="250.0" stroke="#ddd"/>
+<text x="64" y="254.0" text-anchor="end" font-family="sans-serif" font-size="11">0.006</text>
+<line x1="70" y1="155.0" x2="900" y2="155.0" stroke="#ddd"/>
+<text x="64" y="159.0" text-anchor="end" font-family="sans-serif" font-size="11">0.009</text>
+<line x1="70" y1="60.0" x2="900" y2="60.0" stroke="#ddd"/>
+<text x="64" y="64.0" text-anchor="end" font-family="sans-serif" font-size="11">0.012</text>
+<text x="485.0" y="474" text-anchor="middle" font-family="sans-serif" font-size="12">target</text>
+<text x="18" y="250.0" transform="rotate(-90 18 250.0)" text-anchor="middle" font-family="sans-serif" font-size="12">mean |r|</text>
+<rect x="95" y="201.8" width="42" height="238.2" fill="#1f77b4"/>
+<text x="116.0" y="456" text-anchor="middle" font-family="sans-serif" font-size="9" transform="rotate(35 116.0 456)">out0</text>
+<rect x="150" y="198.8" width="42" height="241.2" fill="#1f77b4"/>
+<text x="171.0" y="456" text-anchor="middle" font-family="sans-serif" font-size="9" transform="rotate(35 171.0 456)">out1</text>
+<rect x="205" y="205.5" width="42" height="234.5" fill="#1f77b4"/>
+<text x="226.0" y="456" text-anchor="middle" font-family="sans-serif" font-size="9" transform="rotate(35 226.0 456)">out2</text>
+<rect x="260" y="200.1" width="42" height="239.9" fill="#1f77b4"/>
+<text x="281.0" y="456" text-anchor="middle" font-family="sans-serif" font-size="9" transform="rotate(35 281.0 456)">out3</text>
+<rect x="315" y="201.5" width="42" height="238.5" fill="#1f77b4"/>
+<text x="336.0" y="456" text-anchor="middle" font-family="sans-serif" font-size="9" transform="rotate(35 336.0 456)">out4</text>
+<rect x="370" y="174.2" width="42" height="265.8" fill="#1f77b4"/>
+<text x="391.0" y="456" text-anchor="middle" font-family="sans-serif" font-size="9" transform="rotate(35 391.0 456)">move_ok</text>
+<rect x="425" y="202.8" width="42" height="237.2" fill="#1f77b4"/>
+<text x="446.0" y="456" text-anchor="middle" font-family="sans-serif" font-size="9" transform="rotate(35 446.0 456)">eat_ok</text>
+<rect x="480" y="196.1" width="42" height="243.9" fill="#1f77b4"/>
+<text x="501.0" y="456" text-anchor="middle" font-family="sans-serif" font-size="9" transform="rotate(35 501.0 456)">dig_ok</text>
+<rect x="535" y="189.3" width="42" height="250.7" fill="#1f77b4"/>
+<text x="556.0" y="456" text-anchor="middle" font-family="sans-serif" font-size="9" transform="rotate(35 556.0 456)">build_ok</text>
+<rect x="590" y="202.8" width="42" height="237.2" fill="#1f77b4"/>
+<text x="611.0" y="456" text-anchor="middle" font-family="sans-serif" font-size="9" transform="rotate(35 611.0 456)">dEnergy</text>
+<rect x="645" y="186.2" width="42" height="253.8" fill="#1f77b4"/>
+<text x="666.0" y="456" text-anchor="middle" font-family="sans-serif" font-size="9" transform="rotate(35 666.0 456)">energy</text>
+<rect x="700" y="184.2" width="42" height="255.8" fill="#1f77b4"/>
+<text x="721.0" y="456" text-anchor="middle" font-family="sans-serif" font-size="9" transform="rotate(35 721.0 456)">foodProx</text>
+<rect x="755" y="200.3" width="42" height="239.7" fill="#1f77b4"/>
+<text x="776.0" y="456" text-anchor="middle" font-family="sans-serif" font-size="9" transform="rotate(35 776.0 456)">foodUnder</text>
+<rect x="810" y="167.5" width="42" height="272.5" fill="#1f77b4"/>
+<text x="831.0" y="456" text-anchor="middle" font-family="sans-serif" font-size="9" transform="rotate(35 831.0 456)">material</text>
+<line x1="70" y1="208.8" x2="900" y2="208.8" stroke="#d62728" stroke-dasharray="6,4"/>
+<text x="700" y="40" font-family="sans-serif" font-size="11" fill="#d62728">sensor→action baseline mean |r|=0.0073</text>
+</svg>
