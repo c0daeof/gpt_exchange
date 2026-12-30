@@ -252,8 +252,7 @@ void organism_sense(Organism& o, const World& w, fixed in[IN],
             const Organism& oth = all_orgs[k];
             int ocx_oth = to_int(oth.x);
             int ocy_oth = to_int(oth.y);
-            if (in_bounds && !target_wall && !target_food &&
-                ocx_oth == tx && ocy_oth == ty) {
+            if (in_bounds && ocx_oth == tx && ocy_oth == ty) {
                 target_other = true;
             }
             int dcx = ocx_oth - ocx;
@@ -337,7 +336,7 @@ bool organism_act(Organism& o, World& w, const fixed out[OUT],
     bool target_wall = in_bounds && w.walls[ty * GRID_W + tx] != 0;
     bool target_food = in_bounds && w.food[ty * GRID_W + tx] > 0;
     bool target_org = false;
-    if (in_bounds && !target_wall && !target_food && all_orgs != nullptr) {
+    if (in_bounds && all_orgs != nullptr) {
         for (int k = 0; k < n_orgs; ++k) {
             if (&all_orgs[k] == &o) continue;
             if (all_orgs[k].alive &&

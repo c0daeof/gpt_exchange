@@ -454,6 +454,97 @@ int main() {
         CHECK_EQ(in[IN_RECENT_FAIL], div(from_int(RECENT_EVENT_WINDOW - 1), from_int(RECENT_EVENT_WINDOW)));
     }
 
+    // ---- Occupancy detection: organisms regardless of food ----
+    {
+        static World w;
+        static Organism orgs[2];
+        fixed in[IN];
+        fixed move_out[OUT] = {0, FIXED_ONE, 0, 0, 0};
+
+        // 1) Other organism in target cell without food.
+        clear_world(w);
+        orgs[0] = make_org(5, 5); orgs[0].heading = 0; orgs[0].material = FIXED_ONE;
+        orgs[1] = make_org(6, 5);
+        organism_sense(orgs[0], w, in, orgs, 2);
+        CHECK_EQ(in[IN_AHEAD_OTHER_ORG], FIXED_ONE);
+        CHECK_EQ(in[IN_AHEAD_FREE], 0);
+        CHECK_EQ(in[IN_AHEAD_WALL], 0);
+        CHECK_EQ(in[IN_CAN_BUILD], 0); // occupied target is not target_empty
+        organism_act(orgs[0], w, move_out, orgs, 2);
+        CHECK_EQ(to_int(orgs[0].x), 5);
+        CHECK_EQ(to_int(orgs[0].y), 5);
+        CHECK_EQ(orgs[0].last_action_result[ACTION_MOVE], -1);
+        CHECK_EQ(orgs[0].last_action_reason[ACTION_MOVE], MOVE_FAIL_ORGANISM);
+
+        // 2) Other organism stands on a food cell: must still be detected/blocked.
+        clear_world(w);
+        w.food[5 * GRID_W + 6] = 3; w.food_count = 1; w.food_units = 3;
+        orgs[0] = make_org(5, 5); orgs[0].heading = 0; orgs[0].material = FIXED_ONE;
+        orgs[1] = make_org(6, 5);
+        organism_sense(orgs[0], w, in, orgs, 2);
+        CHECK_EQ(in[IN_AHEAD_OTHER_ORG], FIXED_ONE);
+        CHECK_EQ(in[IN_AHEAD_FREE], 0);
+        CHECK_EQ(in[IN_AHEAD_WALL], 0);
+        CHECK_EQ(in[IN_CAN_BUILD], 0);
+        organism_act(orgs[0], w, move_out, orgs, 2);
+        CHECK_EQ(to_int(orgs[0].x), 5);
+        CHECK_EQ(to_int(orgs[0].y), 5);
+        CHECK_EQ(orgs[0].last_action_result[ACTION_MOVE], -1);
+        CHECK_EQ(orgs[0].last_action_reason[ACTION_MOVE], MOVE_FAIL_ORGANISM);
+        CHECK_EQ(w.food[5 * GRID_W + 6], 3); // food untouched, no eat requested
+
+        // Build must not place a wall into occupied food target.
+        clear_world(w);
+        w.food[5 * GRID_W + 6] = 3; w.food_count = 1; w.food_units = 3;
+        orgs[0] = make_org(5, 5); orgs[0].heading = 0; orgs[0].material = FIXED_ONE;
+        orgs[1] = make_org(6, 5);
+        fixed build_out[OUT] = {0, -FIXED_ONE, 0, 0, FIXED_ONE};
+        organism_act(orgs[0], w, build_out, orgs, 2);
+        CHECK_EQ(w.walls[5 * GRID_W + 6], 0);
+        CHECK_EQ(orgs[0].last_action_result[ACTION_BUILD], -1);
+
+        // 3) Other organism diagonally in the target cell (heading 45 deg).
+        clear_world(w);
+        orgs[0] = make_org(5, 5); orgs[0].heading = FIXED_ONE / 8;
+        orgs[1] = make_org(6, 6);
+        organism_sense(orgs[0], w, in, orgs, 2);
+        CHECK_EQ(in[IN_AHEAD_OTHER_ORG], FIXED_ONE);
+        CHECK_EQ(in[IN_AHEAD_FREE], 0);
+        CHECK_EQ(in[IN_AHEAD_WALL], 0);
+        organism_act(orgs[0], w, move_out, orgs, 2);
+        CHECK_EQ(to_int(orgs[0].x), 5);
+        CHECK_EQ(to_int(orgs[0].y), 5);
+        CHECK_EQ(orgs[0].last_action_result[ACTION_MOVE], -1);
+        CHECK_EQ(orgs[0].last_action_reason[ACTION_MOVE], MOVE_FAIL_ORGANISM);
+
+        // 4) Food in target cell, but no organism there: free, no false detection.
+        clear_world(w);
+        w.food[5 * GRID_W + 6] = 2; w.food_count = 1; w.food_units = 2;
+        orgs[0] = make_org(5, 5); orgs[0].heading = 0;
+        orgs[1] = make_org(20, 20); // far away
+        organism_sense(orgs[0], w, in, orgs, 2);
+        CHECK_EQ(in[IN_AHEAD_OTHER_ORG], 0);
+        CHECK_EQ(in[IN_AHEAD_FREE], FIXED_ONE);
+        CHECK_EQ(in[IN_AHEAD_WALL], 0);
+        organism_act(orgs[0], w, move_out, orgs, 2);
+        CHECK_EQ(to_int(orgs[0].x), 6);
+        CHECK_EQ(to_int(orgs[0].y), 5);
+        CHECK_EQ(orgs[0].last_action_result[ACTION_MOVE], 1);
+
+        // 5) Completely free target cell.
+        clear_world(w);
+        orgs[0] = make_org(5, 5); orgs[0].heading = 0;
+        orgs[1] = make_org(20, 20);
+        organism_sense(orgs[0], w, in, orgs, 2);
+        CHECK_EQ(in[IN_AHEAD_OTHER_ORG], 0);
+        CHECK_EQ(in[IN_AHEAD_FREE], FIXED_ONE);
+        CHECK_EQ(in[IN_AHEAD_WALL], 0);
+        organism_act(orgs[0], w, move_out, orgs, 2);
+        CHECK_EQ(to_int(orgs[0].x), 6);
+        CHECK_EQ(to_int(orgs[0].y), 5);
+        CHECK_EQ(orgs[0].last_action_result[ACTION_MOVE], 1);
+    }
+
     // ---- Bounds / normalization of all new inputs ----
     {
         static World w;
