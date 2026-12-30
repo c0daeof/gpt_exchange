@@ -237,7 +237,7 @@ void sim_advance_tick() {
         if (g_sim.orgs[i].material < mat_before) builds++;
         fixed reward = step_reward(g_sim.orgs[i], ate);
         update_plasticity(g_sim.orgs[i], g_sim.genomes[i], reward, h, out);
-        for (int k = 0; k < OUT; ++k) g_sim.orgs[i].prev_out[k] = out[k];
+        for (int k = 0; k < ACTION_OUT; ++k) g_sim.orgs[i].prev_out[k] = out[k];
         if (!g_sim.orgs[i].alive) {
             clear_brain_snapshot(i);
             deaths++;
@@ -467,6 +467,9 @@ const RenderView& render_view() {
         }
         v.recent_food_timer = g_sim.orgs[bi].recent_food_timer;
         v.recent_fail_timer = g_sim.orgs[bi].recent_fail_timer;
+        for (int m = 0; m < VIEW_MEMORY; ++m) {
+            v.memory[m] = to_float(g_sim.orgs[bi].memory[m]);
+        }
         v.brain_food_mem_x = g_sim.orgs[bi].food_mem_x;
         v.brain_food_mem_y = g_sim.orgs[bi].food_mem_y;
         v.brain_food_mem_valid = g_sim.orgs[bi].food_mem_valid != 0;
@@ -497,6 +500,7 @@ const RenderView& render_view() {
         }
         v.recent_food_timer = 0;
         v.recent_fail_timer = 0;
+        for (int m = 0; m < VIEW_MEMORY; ++m) v.memory[m] = 0.0f;
         v.brain_food_mem_x = 0;
         v.brain_food_mem_y = 0;
         v.brain_food_mem_valid = false;

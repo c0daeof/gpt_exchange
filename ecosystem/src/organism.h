@@ -25,7 +25,8 @@ struct Organism {
     uint32_t age;
     fixed hue;   // [0, FIXED_ONE) lineage color, inherited
     fixed heading;  // [0, FIXED_ONE) = [0, 2*pi)
-    fixed prev_out[OUT];  // previous tick's output (recurrent memory)
+    fixed prev_out[ACTION_OUT];  // previous tick's action outputs (recurrent inputs 34..38)
+    fixed memory[MEMORY_CHANNELS]; // Task 11.2 working memory (not inherited)
     fixed material;       // inventory, accumulated by digging
     uint8_t stuck;        // 1 if blocked move left organism unmoved last tick
     uint8_t ticks_since_new_cell;  // saturates at 255

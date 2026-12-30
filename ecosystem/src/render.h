@@ -9,7 +9,9 @@ constexpr int VIEW_GRID_H = GRID_H;
 constexpr int VIEW_POP = 128;
 constexpr int VIEW_IN = IN;
 constexpr int VIEW_HID = 32;
-constexpr int VIEW_OUT = 5;
+constexpr int VIEW_ACTION_OUT = ACTION_OUT;
+constexpr int VIEW_OUT = OUT;
+constexpr int VIEW_MEMORY = MEMORY_CHANNELS;
 constexpr int VIEW_TRAIL_LEN = 50;
 constexpr int VIEW_SEL_TRAIL_LEN = 50;
 constexpr int VIEW_PANEL_HIST = 10;
@@ -92,6 +94,7 @@ struct RenderView {
     uint8_t last_action_reason[ACTION_COUNT];  // per-action failure reason code
     uint8_t recent_food_timer;
     uint8_t recent_fail_timer;
+    float memory[VIEW_MEMORY];   // current Organism.memory[0..7]
     bool brain_snapshot_valid;
     uint32_t brain_snapshot_tick;
     int brain_food_mem_x;

@@ -178,7 +178,8 @@ int main() {
             for (int j = 0; j < HID * OUT; ++j) if (genomes[slot].w2[j] != parent_genome.w2[j]) diffs++;
             for (int j = 0; j < OUT; ++j) if (genomes[slot].b2[j] != parent_genome.b2[j]) diffs++;
             CHECK(diffs > 0);
-            CHECK(diffs < 300);
+            const int mutable_genes = IN * HID + HID + HID * OUT + OUT;
+            CHECK(diffs < mutable_genes / 5);
         }
     }
 

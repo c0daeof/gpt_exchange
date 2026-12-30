@@ -28,7 +28,7 @@ int main() {
     int period_births = 0;
     int period_deaths = 0;
     int period_seeds = 0;
-    int period_sat_hits[OUT] = {0, 0, 0, 0, 0};
+    int period_sat_hits[ACTION_OUT] = {0, 0, 0, 0, 0};
     int period_sat_total = 0;
     int period_builds = 0;
     int period_lifetime_sum = 0;
@@ -59,7 +59,7 @@ int main() {
             fixed mat_before = orgs[i].material;
             period_sat_total++;
             period_ticks++;
-            for (int k = 0; k < OUT; ++k) {
+            for (int k = 0; k < ACTION_OUT; ++k) {
                 if (abs_fixed(out[k]) > sat_threshold) period_sat_hits[k]++;
             }
             {
@@ -80,7 +80,7 @@ int main() {
             if (orgs[i].material < mat_before) period_builds++;
             fixed reward = step_reward(orgs[i], ate);
             update_plasticity(orgs[i], genomes[i], reward, h, out);
-            for (int k = 0; k < OUT; ++k) orgs[i].prev_out[k] = out[k];
+            for (int k = 0; k < ACTION_OUT; ++k) orgs[i].prev_out[k] = out[k];
 
             if (!orgs[i].alive) {
                 deaths++;
@@ -136,9 +136,9 @@ int main() {
                 sum_e /= n; sum_age /= n; sum_fit /= n; sum_eta /= n; sum_decay /= n;
                 sum_material /= n;
             }
-            double sat_out_pct[OUT];
+            double sat_out_pct[ACTION_OUT];
             double sat_pct = 0.0;
-            for (int k = 0; k < OUT; ++k) {
+            for (int k = 0; k < ACTION_OUT; ++k) {
                 sat_out_pct[k] = period_sat_total > 0
                     ? 100.0 * static_cast<double>(period_sat_hits[k]) / static_cast<double>(period_sat_total)
                     : 0.0;
@@ -185,7 +185,7 @@ int main() {
             period_births = 0;
             period_deaths = 0;
             period_seeds = 0;
-            for (int k = 0; k < OUT; ++k) period_sat_hits[k] = 0;
+            for (int k = 0; k < ACTION_OUT; ++k) period_sat_hits[k] = 0;
             period_sat_total = 0;
             period_builds = 0;
             period_lifetime_sum = 0;

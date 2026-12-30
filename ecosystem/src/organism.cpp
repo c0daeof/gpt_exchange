@@ -79,7 +79,8 @@ void organism_reset(Organism& o, World& w, Rng& rng,
     o.death_tick = 0;
     o.id = world_alloc_organism_id(w);
     o.age = 0;
-    for (int i = 0; i < OUT; ++i) o.prev_out[i] = 0;
+    for (int i = 0; i < ACTION_OUT; ++i) o.prev_out[i] = 0;
+    for (int i = 0; i < MEMORY_CHANNELS; ++i) o.memory[i] = 0;
     o.material = 0;
     o.stuck = 0;
     o.ticks_since_new_cell = 0;
@@ -302,6 +303,9 @@ void organism_sense(Organism& o, const World& w, fixed in[IN],
         if (rc > ACTION_REASON_MAX) rc = ACTION_REASON_MAX;
         in[IN_ACTION_MOVE_REASON + a] = ACTION_REASON_NORM[rc];
     }
+    for (int m = 0; m < MEMORY_CHANNELS; ++m) {
+        in[IN_MEMORY_BASE + m] = clamp_fixed(o.memory[m], -FIXED_ONE, FIXED_ONE);
+    }
 }
 
 bool organism_act(Organism& o, World& w, const fixed out[OUT],
@@ -502,6 +506,12 @@ bool organism_act(Organism& o, World& w, const fixed out[OUT],
     if (ate_this_tick) o.recent_food_timer = RECENT_EVENT_WINDOW;
     if (any_fail) o.recent_fail_timer = RECENT_EVENT_WINDOW;
 
+    // Task 11.2: memory write outputs (out[5..12]) are stored after actions,
+    // available to the network on the next tick; no direct action influence.
+    for (int m = 0; m < MEMORY_CHANNELS; ++m) {
+        o.memory[m] = clamp_fixed(out[OUT_MEMORY_BASE + m], -FIXED_ONE, FIXED_ONE);
+    }
+
     o.energy = sub(o.energy, ENERGY_PER_TICK);
     if (speed > 0 && !did_dig && !did_build) {
         o.energy = sub(o.energy, mul(ENERGY_PER_MOVE, speed));
@@ -614,6 +624,7 @@ bool organism_try_reproduce(Organism& parent, World& w, Rng& rng,
     child.food_mem_x = 0;
     child.food_mem_y = 0;
     child.food_mem_valid = 0;
+    for (int m = 0; m < MEMORY_CHANNELS; ++m) child.memory[m] = 0;
     genomes[slot] = child_genome;
     orgs[slot] = child;
 
@@ -662,6 +673,7 @@ static bool seed_one_founder(World& w, Organism* orgs, Genome* genomes, Rng& rng
     child.food_mem_x = 0;
     child.food_mem_y = 0;
     child.food_mem_valid = 0;
+    for (int m = 0; m < MEMORY_CHANNELS; ++m) child.memory[m] = 0;
     randomize_genome(genomes[slot], rng);
     for (int k = 0; k < INIT_MUTATIONS; ++k) {
         mutate_genome(genomes[slot], rng);

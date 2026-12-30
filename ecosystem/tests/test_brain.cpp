@@ -4,7 +4,7 @@
 int main() {
     init_trig_table();
     std::printf("sizeof(Genome) = %u\n", static_cast<unsigned>(sizeof(Genome)));
-    CHECK(sizeof(Genome) == 9756);
+    CHECK(sizeof(Genome) == 11836);
 
     {
         Genome g{};

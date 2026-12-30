@@ -548,6 +548,28 @@ static void draw_action_feedback_summary(const RenderView& view) {
                        static_cast<unsigned>(view.recent_food_timer), RECENT_EVENT_WINDOW,
                        static_cast<unsigned>(view.recent_fail_timer), RECENT_EVENT_WINDOW);
 }
+static void draw_working_memory_summary(const RenderView& view) {
+    ImGui::TextColored(col_accent(), "Neural net: %d -> %d -> %d  (actions 0..4, memory writes 5..%d)",
+                       VIEW_IN, VIEW_HID, VIEW_OUT, VIEW_OUT - 1);
+    ImGui::TextColored(col_text_dim(), "Working memory state (read next tick):");
+    for (int row = 0; row < VIEW_MEMORY; row += 4) {
+        for (int m = row; m < row + 4 && m < VIEW_MEMORY; ++m) {
+            if (m > row) ImGui::SameLine();
+            ImGui::Text("m%d %+.3f", m, static_cast<double>(view.memory[m]));
+        }
+    }
+    ImGui::TextColored(col_text_dim(), "Memory write outputs out[5..12] (last decision):");
+    for (int row = 0; row < VIEW_MEMORY; row += 4) {
+        for (int m = row; m < row + 4 && m < VIEW_MEMORY; ++m) {
+            if (m > row) ImGui::SameLine();
+            float v = view.brain_snapshot_valid ? view.act_out[OUT_MEMORY_BASE + m] : 0.0f;
+            ImGui::Text("w%d %+.3f", m, static_cast<double>(v));
+        }
+    }
+    if (!view.brain_snapshot_valid) {
+        ImGui::TextColored(col_text_dim(), "(no brain snapshot yet)");
+    }
+}
 static void draw_brain_tab(const RenderView& view) {
     if (view.brain_idx < 0) {
         ImGui::TextColored(col_text_dim(), "No living organism to inspect.");
@@ -576,6 +598,7 @@ static void draw_brain_tab(const RenderView& view) {
     ImGui::TextColored(col_text_dim(), "Brain snapshot: tick %u  (read-only, last decision)",
                        view.brain_snapshot_tick);
     draw_action_feedback_summary(view);
+    draw_working_memory_summary(view);
     ImGui::Text("eta %.4f   decay %.4f   plastic |dw2| %.4f",
                 static_cast<double>(view.brain_eta), static_cast<double>(view.brain_decay),
                 static_cast<double>(view.plastic_delta));
@@ -620,9 +643,9 @@ static void draw_brain_tab(const RenderView& view) {
                       "Focus: hidden #%d = %.3f (click again to clear)", sel_idx,
                       static_cast<double>(view.act_h[sel_idx]));
         sel_text = sel_buf;
-    } else if (sel_type == 3 && sel_idx >= 0 && sel_idx < VIEW_OUT) {
-        static const char* out_names[VIEW_OUT] = {"Turn", "Speed", "Eat", "Dig", "Build"};
-        const char* nm = (sel_idx >= 0 && sel_idx < VIEW_OUT) ? out_names[sel_idx] : "?";
+    } else if (sel_type == 3 && sel_idx >= 0 && sel_idx < VIEW_ACTION_OUT) {
+        static const char* out_names[VIEW_ACTION_OUT] = {"Turn", "Speed", "Eat", "Dig", "Build"};
+        const char* nm = out_names[sel_idx];
         std::snprintf(sel_buf, sizeof(sel_buf),
                       "Focus: action %s raw=%.3f (click again to clear)", nm,
                       static_cast<double>(view.act_out[sel_idx]));
@@ -637,10 +660,11 @@ static void draw_brain_tab(const RenderView& view) {
     float cw = avail.x;
     if (cw < 440.0f) cw = 440.0f;
 
-    const int GROUP_COUNT = 11;
+    const int GROUP_COUNT = 12;
     static const char* group_names[GROUP_COUNT] = {
         "EXPLORATION", "STATE", "FOOD & MEMORY", "VISION 5x5", "INTERNAL", "ORIENTATION",
-        "FOOD EXTRA", "AFFORDANCE", "OTHER ORGANS", "INTERNAL EXTRA", "ACTION FEEDBACK"
+        "FOOD EXTRA", "AFFORDANCE", "OTHER ORGANS", "INTERNAL EXTRA", "ACTION FEEDBACK",
+        "WORKING MEMORY"
     };
     static const ImU32 group_cols[GROUP_COUNT] = {
         IM_COL32(255, 196, 92, 255), IM_COL32(118, 205, 255, 255),
@@ -715,6 +739,11 @@ static void draw_brain_tab(const RenderView& view) {
     add_row(IN_ACTION_EAT_REASON, "eat reason", 10);
     add_row(IN_ACTION_DIG_REASON, "dig reason", 10);
     add_row(IN_ACTION_BUILD_REASON, "build reason", 10);
+    for (int m = 0; m < MEMORY_CHANNELS; ++m) {
+        char nm[16];
+        std::snprintf(nm, sizeof(nm), "mem%d", m);
+        add_row(IN_MEMORY_BASE + m, nm, 11);
+    }
 
     const float row_h = 14.0f;
     const float header_h = 17.0f;
@@ -755,11 +784,11 @@ static void draw_brain_tab(const RenderView& view) {
         float y = h_top + (h_bot - h_top) * static_cast<float>(j) / static_cast<float>(VIEW_HID - 1);
         hid_pos[j] = ImVec2(origin.x + hidden_x, y);
     }
-    ImVec2 out_pos[VIEW_OUT];
+    ImVec2 out_pos[VIEW_ACTION_OUT];
     float out_top = origin.y + top_y + 12.0f;
     float out_bot = origin.y + canvas_h - card_h - 12.0f;
-    for (int k = 0; k < VIEW_OUT; ++k) {
-        float y = out_top + (out_bot - out_top) * static_cast<float>(k) / static_cast<float>(VIEW_OUT - 1);
+    for (int k = 0; k < VIEW_ACTION_OUT; ++k) {
+        float y = out_top + (out_bot - out_top) * static_cast<float>(k) / static_cast<float>(VIEW_ACTION_OUT - 1);
         out_pos[k] = ImVec2(origin.x + card_x, y);
     }
 
@@ -844,7 +873,7 @@ static void draw_brain_tab(const RenderView& view) {
                     draw_w1(i, sel_idx, 0.78f);
                 }
             }
-            for (int k = 0; k < VIEW_OUT; ++k) {
+            for (int k = 0; k < VIEW_ACTION_OUT; ++k) {
                 if (absf(view.w2[sel_idx * VIEW_OUT + k]) >= g_min_weight) {
                     draw_w2(sel_idx, k, 0.95f);
                 }
@@ -881,7 +910,7 @@ static void draw_brain_tab(const RenderView& view) {
             for (int k = 0; k < K_IN; ++k) if (best_i[k] >= 0) draw_w1(best_i[k], j, 0.78f);
         }
         const int K_OUT = 3;
-        for (int k = 0; k < VIEW_OUT; ++k) {
+        for (int k = 0; k < VIEW_ACTION_OUT; ++k) {
             int best_j[K_OUT];
             float best_aw[K_OUT];
             for (int q = 0; q < K_OUT; ++q) { best_j[q] = -1; best_aw[q] = -1.0f; }
@@ -1000,9 +1029,9 @@ static void draw_brain_tab(const RenderView& view) {
     }
 
     // Output action cards.
-    static const char* out_names[VIEW_OUT] = {"Turn", "Speed", "Eat", "Dig", "Build"};
+    static const char* out_names[VIEW_ACTION_OUT] = {"Turn", "Speed", "Eat", "Dig", "Build"};
     uint8_t flags = view.brain_action_flags;
-    for (int k = 0; k < VIEW_OUT; ++k) {
+    for (int k = 0; k < VIEW_ACTION_OUT; ++k) {
         ImVec2 p0 = out_pos[k];
         ImVec2 p1(p0.x + card_w, p0.y + card_h);
         bool sel = (sel_type == 3 && sel_idx == k);
@@ -1218,6 +1247,7 @@ static void draw_overview_tab(const RenderView& view, bool paused, float speed_m
         badge((f & ACT_BUILT) != 0, "built", col_accent());
         if (!any) ImGui::TextColored(col_text_dim(), "idle");
         draw_action_feedback_summary(view);
+        draw_working_memory_summary(view);
         ImGui::Text("Brain eta %.4f   decay %.4f", static_cast<double>(view.brain_eta),
                     static_cast<double>(view.brain_decay));
     }

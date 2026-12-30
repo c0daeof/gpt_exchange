@@ -28,8 +28,8 @@ static Organism make_org(int cx, int cy) {
 
 int main() {
     init_trig_table();
-    CHECK(sizeof(Genome) == 9756);
-    CHECK(IN == 70);
+    CHECK(sizeof(Genome) == 11836);
+    CHECK(IN == 78);
     CHECK(IN_LEGACY_END == 46);
 
     // ---- Food under / nearest food resource and stage ----

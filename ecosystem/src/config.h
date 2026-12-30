@@ -18,14 +18,10 @@ constexpr fixed CELL_BURIED = from_float(-0.5f);
 // Inventory limit
 constexpr int MAX_MATERIAL = 2;
 
-// OUT: dx, dy, eat, dig, build
-constexpr int OUT = 5;
-static_assert(OUT == 5, "OUT must be 5");
-
 // Legacy sensors 0..45: indices and meaning are frozen.
-// IN_LEGACY = 9 base + 25 window + OUT prev_out + 1 material + 2 (sin/cos heading)
+// IN_LEGACY = 9 base + 25 window + ACTION_OUT prev_out + 1 material + 2 (sin/cos heading)
 //           + 2 relative bearing (sin/cos food-heading) + 1 stuck + 1 exploration
-static_assert(IN_LEGACY_END == 9 + WINDOW_CELLS + OUT + 1 + 2 + 2 + 1 + 1,
+static_assert(IN_LEGACY_END == 9 + WINDOW_CELLS + ACTION_OUT + 1 + 2 + 2 + 1 + 1,
               "legacy IN must be 46");
 
 // Food stage encoding (value normalized to [0,1] as code / 3).

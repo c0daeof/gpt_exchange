@@ -2,8 +2,14 @@
 #include <cstdint>
 
 // Single source of truth for neural input/output layout indices.
-// Indices 0..45 are legacy sensors with frozen meaning; 46..69 are Task 11.1
-// extended sensors and explicit action feedback.
+// Inputs: 0..45 legacy sensors (frozen), 46..69 Task 11.1 extended sensors /
+// explicit action feedback, 70..77 Task 11.2 working memory read channels.
+// Outputs: 0..4 action outputs (frozen semantics), 5..12 memory write channels.
+constexpr int ACTION_OUT = 5;
+constexpr int MEMORY_CHANNELS = 8;
+constexpr int OUT = ACTION_OUT + MEMORY_CHANNELS;
+static_assert(ACTION_OUT == 5, "action outputs must be 5");
+static_assert(OUT == 13, "OUT must be 13");
 constexpr int IN_LEGACY_END = 46;
 constexpr int IN_FOOD_UNDER = 46;
 constexpr int IN_FOOD_UNDER_RESOURCE = 47;
@@ -29,14 +35,14 @@ constexpr int IN_ACTION_MOVE_REASON = 66;
 constexpr int IN_ACTION_EAT_REASON = 67;
 constexpr int IN_ACTION_DIG_REASON = 68;
 constexpr int IN_ACTION_BUILD_REASON = 69;
-constexpr int IN = IN_ACTION_BUILD_REASON + 1;
-static_assert(IN == 70, "IN must be 70");
-
-// Future working-memory interface (not implemented yet): memory READ inputs
-// will be appended after current IN as a contiguous block of 8..16 channels.
-constexpr int FUTURE_MEMORY_MIN_CHANNELS = 8;
-constexpr int FUTURE_MEMORY_MAX_CHANNELS = 16;
-constexpr int FUTURE_MEMORY_BASE = IN;
+// Working memory read channels (organism.memory[0..7]) and memory write outputs.
+constexpr int IN_MEMORY_BASE = IN_ACTION_BUILD_REASON + 1;
+constexpr int IN_MEMORY_LAST = IN_MEMORY_BASE + MEMORY_CHANNELS - 1;
+constexpr int IN = IN_MEMORY_LAST + 1;
+static_assert(IN_MEMORY_BASE == 70, "memory inputs start at 70");
+static_assert(IN == 78, "IN must be 78");
+constexpr int OUT_MEMORY_BASE = ACTION_OUT;
+static_assert(OUT_MEMORY_BASE == 5, "memory outputs start at 5");
 
 constexpr int ACTION_COUNT = 4;
 constexpr int ACTION_MOVE = 0;
