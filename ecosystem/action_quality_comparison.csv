@@ -1,0 +1,350 @@
+section,metric,unit,BASELINE,B2,B3
+population,periods,count,500,500,500
+population,org_ticks,count,122274316.000000,73703098.000000,64434663.000000
+population,avg_pop,organisms,122.398000,73.726000,64.548000
+population,final_pop,organisms,128,8,128
+population,min_pop,organisms,8,8,8
+population,max_pop,organisms,128,128,128
+population,births,events,77795.000000,46492.000000,38540.000000
+population,deaths,events,77922.000000,48366.000000,40625.000000
+population,avg_age,ticks,2478.050812,1094.283945,1113.649145
+population,avg_fit,food_eaten,26.843198,6.696816,6.153550
+population,final_avg_fit,food_eaten,19.109375,0.000000,5.484375
+population,avg_lifetime_fit,food_eaten,7.358046,3.791745,3.343090
+population,food_units_consumed_total,units,554964.000000,226376.000000,181573.000000
+population,food_units_per_period,units,1109.928000,452.752000,363.146000
+population,stuck_pct,% org_ticks,18.784800,34.314825,37.174330
+population,move_dist_per1000,cells/1000 org_ticks,145.039629,126.953566,110.305844
+population,crash_raw_periods,periods,13,144,128
+population,visible_mature_pct_org_ticks,% org_ticks,7.508017,7.310965,7.543638
+population,on_mature_pct_org_ticks,% org_ticks,0.793997,0.747568,0.841078
+population,on_any_food_pct_org_ticks,% org_ticks,0.863179,0.796372,0.902348
+population,dig_possible_pct_org_ticks,% org_ticks,30.642925,28.255431,28.909244
+population,build_possible_pct_org_ticks,% org_ticks,29.649021,23.200942,20.738395
+eat,on_cell_ticks,organism_ticks,970854.000000,550981.000000,541946.000000
+eat,on_cell_attempts,attempts,465200.000000,186561.000000,148896.000000
+eat,on_cell_successes,successes,398767.000000,148530.000000,120683.000000
+eat,on_cell_attempt_pct,% ticks,47.916577,33.859788,27.474324
+eat,on_cell_success_pct,% ticks,41.073838,26.957372,22.268455
+eat,on_cell_success_per_attempt_pct,% attempts,85.719475,79.614710,81.051875
+eat,on_cell_not_selected_pct,% ticks,52.083423,66.140212,72.525676
+eat,on_cell_dist_mean,cells,0.383773,0.389513,0.376711
+eat,on_cell_dist_min,cells,0.000000,0.000000,0.000000
+eat,on_cell_dist_max,cells,0.705413,0.706503,0.702473
+eat,visible_ticks,organism_ticks,8209522.000000,4837427.000000,4318772.000000
+eat,visible_attempts,attempts,4011319.000000,2078448.000000,1792877.000000
+eat,visible_successes,successes,110950.000000,61332.000000,48012.000000
+eat,visible_attempt_pct,% ticks,48.861785,42.965982,41.513583
+eat,visible_success_pct,% ticks,1.351479,1.267864,1.111705
+eat,visible_success_per_attempt_pct,% attempts,2.765923,2.950856,2.677930
+eat,visible_not_selected_pct,% ticks,51.138215,57.034018,58.486417
+eat,visible_dist_mean,cells,1.791004,1.785908,1.785926
+eat,visible_dist_min,cells,0.000000,0.000000,0.000000
+eat,visible_dist_max,cells,3.533387,3.528988,3.523892
+eat,none_ticks,organism_ticks,113093940.000000,68314690.000000,59573945.000000
+eat,none_attempts,attempts,55104143.000000,26967221.000000,21412925.000000
+eat,none_successes,successes,45247.000000,16514.000000,12878.000000
+eat,none_attempt_pct,% ticks,48.724223,39.474996,35.943440
+eat,none_success_pct,% ticks,0.040008,0.024173,0.021617
+eat,none_success_per_attempt_pct,% attempts,0.082112,0.061237,0.060141
+eat,none_not_selected_pct,% ticks,51.275777,60.525004,64.056560
+eat,none_dist_mean,cells,16.024231,18.150389,17.962320
+eat,none_dist_min,cells,1.137208,0.957138,0.391045
+eat,none_dist_max,cells,104.959537,105.793157,98.078658
+opportunity,mature_on_cell_ticks,organism_ticks,970854.000000,550981.000000,541946.000000
+opportunity,mature_on_cell_attempts,attempts,465200.000000,186561.000000,148896.000000
+opportunity,mature_on_cell_successes,successes,398767.000000,148530.000000,120683.000000
+opportunity,mature_on_cell_eat_attempt_pct,% opportunity ticks,47.916577,33.859788,27.474324
+opportunity,mature_on_cell_eat_success_pct,% opportunity ticks,41.073838,26.957372,22.268455
+opportunity,mature_on_cell_eat_skip_pct,% opportunity ticks,52.083423,66.140212,72.525676
+opportunity,mature_on_cell_eat_success_per_attempt_pct,% attempts,85.719475,79.614710,81.051875
+opportunity,any_on_cell_ticks,organism_ticks,1055446.000000,586951.000000,581425.000000
+opportunity,any_on_cell_attempts,attempts,507684.000000,201662.000000,160693.000000
+opportunity,any_on_cell_successes,successes,436849.000000,161173.000000,130791.000000
+opportunity,any_on_cell_eat_attempt_pct,% opportunity ticks,48.101371,34.357553,27.637786
+opportunity,any_on_cell_eat_success_pct,% opportunity ticks,41.389991,27.459362,22.494905
+opportunity,any_on_cell_eat_skip_pct,% opportunity ticks,51.898629,65.642447,72.362214
+opportunity,any_on_cell_eat_success_per_attempt_pct,% attempts,86.047423,79.922345,81.391847
+opportunity,mature_visible_ticks,organism_ticks,9180376.000000,5388408.000000,4860718.000000
+opportunity,mature_visible_attempts,attempts,4476519.000000,2265009.000000,1941773.000000
+opportunity,mature_visible_successes,successes,509717.000000,209862.000000,168695.000000
+opportunity,mature_visible_eat_attempt_pct,% opportunity ticks,48.761826,42.034846,39.948275
+opportunity,mature_visible_eat_success_pct,% opportunity ticks,5.552245,3.894694,3.470578
+opportunity,mature_visible_eat_skip_pct,% opportunity ticks,51.238174,57.965154,60.051725
+opportunity,mature_visible_eat_success_per_attempt_pct,% attempts,11.386459,9.265394,8.687679
+opportunity,any_visible_ticks,organism_ticks,9693495.000000,5649028.000000,5088068.000000
+opportunity,any_visible_attempts,attempts,4732332.000000,2385798.000000,2035840.000000
+opportunity,any_visible_successes,successes,554964.000000,226376.000000,181573.000000
+opportunity,any_visible_eat_attempt_pct,% opportunity ticks,48.819667,42.233779,40.012044
+opportunity,any_visible_eat_success_pct,% opportunity ticks,5.725118,4.007344,3.568604
+opportunity,any_visible_eat_skip_pct,% opportunity ticks,51.180333,57.766221,59.987956
+opportunity,any_visible_eat_success_per_attempt_pct,% attempts,11.727072,9.488481,8.918825
+move,move_requests,organism_ticks speed>0,63176764.000000,47632760.000000,42710219.000000
+move,move_attempts,attempts,45464304.000000,42338734.000000,39363864.000000
+move,move_successes,successes,21132513.000000,14365442.000000,12925756.000000
+move,move_blocked,blocked,24331791.000000,27973292.000000,26438108.000000
+move,move_success_pct,% attempts,46.481550,33.929786,32.836604
+move,move_blocked_pct,% attempts,53.518450,66.070214,67.163396
+move,move_success_per_request_pct,% requests,33.449819,30.158744,30.263849
+move,visible_mature_ticks,organism_ticks,9180376.000000,5388408.000000,4860718.000000
+move,move_free_ticks,organism_ticks,57158897.000000,34205792.000000,29476910.000000
+move,move_free_attempts,attempts,20386735.000000,17487443.000000,15483574.000000
+move,move_free_successes,successes,14977180.000000,10531482.000000,9132936.000000
+move,move_free_blocked,blocked,5409555.000000,6955961.000000,6350638.000000
+move,move_free_attempt_pct,% ticks,35.666775,51.124216,52.527806
+move,move_free_success_pct,% attempts,73.465319,60.223110,58.984676
+move,move_obstacle_ticks,organism_ticks,65115419.000000,39497306.000000,34957753.000000
+move,move_obstacle_attempts,attempts,25077569.000000,24851291.000000,23880290.000000
+move,move_obstacle_successes,successes,6155333.000000,3833960.000000,3792820.000000
+move,move_obstacle_blocked,blocked,18922236.000000,21017331.000000,20087470.000000
+move,move_obstacle_attempt_pct,% ticks,38.512490,62.918952,68.311856
+move,move_obstacle_success_pct,% attempts,24.545174,15.427609,15.882638
+move,move_mature_ahead_ticks,organism_ticks,888359.000000,589496.000000,554973.000000
+move,move_mature_ahead_attempts,attempts,453878.000000,320311.000000,262450.000000
+move,move_mature_ahead_successes,successes,341593.000000,223695.000000,189290.000000
+move,move_mature_ahead_blocked,blocked,112285.000000,96616.000000,73160.000000
+move,move_mature_ahead_attempt_pct,% ticks,51.091732,54.336416,47.290589
+move,move_mature_ahead_success_pct,% attempts,75.260973,69.836815,72.124214
+move,move_mature_side_ticks,organism_ticks,8292017.000000,4798912.000000,4305745.000000
+move,move_mature_side_attempts,attempts,3059972.000000,2515114.000000,2283930.000000
+move,move_mature_side_successes,successes,1579564.000000,1051157.000000,884988.000000
+move,move_mature_side_blocked,blocked,1480408.000000,1463957.000000,1398942.000000
+move,move_mature_side_attempt_pct,% ticks,36.902626,52.410088,53.043782
+move,move_mature_side_success_pct,% attempts,51.620211,41.793613,38.748473
+move,move_free_canceled,dig/build priority,8833909.000000,2556038.000000,1573272.000000
+move,move_mature_visible_attempts,attempts,3513850.000000,2835425.000000,2546380.000000
+move,move_toward_mature_attempts,attempts,1661879.000000,1409690.000000,1219770.000000
+move,move_toward_mature_successes,successes,953363.000000,648555.000000,551342.000000
+move,move_toward_mature_pct_of_visible,% visible_mature ticks,18.102516,26.161530,25.094441
+move,move_toward_mature_success_pct_of_visible,% visible_mature ticks,10.384793,12.036115,11.342810
+move,move_toward_mature_success_pct_of_attempts,% toward attempts,57.366571,46.006924,45.200489
+move,dist_pre_mean_all,cells,14.942436,16.911934,16.703753
+move,dist_post_mean_all,cells,14.945544,16.914196,16.705073
+move,dist_pre_mean_moved,cells,14.192881,16.033876,16.314324
+move,dist_post_mean_moved,cells,14.210882,16.045468,16.320899
+move,dist_delta_moved,cells,0.018002,0.011592,0.006575
+move,dist_samples_moved,samples,211127.000000,143859.000000,129310.000000
+move,priority_cancel,events,17712460.000000,5294026.000000,3346355.000000
+move,priority_cancel_dig,events,8878551.000000,2737988.000000,1773083.000000
+move,priority_cancel_build,events,8833909.000000,2556038.000000,1573272.000000
+move,priority_cancel_pct_of_requests,% requests,28.036352,11.114254,7.835022
+move,move_stuck_pct,% org_ticks,18.784800,34.314825,37.174330
+move,move_request_pct_org_ticks,% org_ticks,51.668058,64.627894,66.284538
+move,move_free_request_pct,% free ticks,51.121777,58.596746,57.865109
+move,move_free_move_choice_pct_given_request,% free requests,69.768260,87.247534,90.776302
+dig_build,dig_attempts,attempts,58671625.000000,22710532.000000,15827404.000000
+dig_build,dig_successes,successes,17674504.000000,4595545.000000,2786010.000000
+dig_build,dig_success_pct,% attempts,30.124449,20.235303,17.602444
+dig_build,dig_possible_ticks,organism_ticks,37468427.000000,20825128.000000,18627574.000000
+dig_build,dig_attempts_possible,attempts,17674504.000000,4595545.000000,2786010.000000
+dig_build,dig_successes_possible,successes,17674504.000000,4595545.000000,2786010.000000
+dig_build,dig_attempts_impossible,attempts,40997121.000000,18114987.000000,13041394.000000
+dig_build,dig_missed_possible,ticks,19793923.000000,16229583.000000,15841564.000000
+dig_build,dig_attempt_opportunity_pct,% possible ticks,47.171727,22.067307,14.956376
+dig_build,dig_missed_opportunity_pct,% possible ticks,52.828273,77.932693,85.043624
+dig_build,dig_success_per_possible_attempt_pct,% possible attempts,100.000000,100.000000,100.000000
+dig_build,useless_dig_attempts,attempts,40997121.000000,18114987.000000,13041394.000000
+dig_build,repeated_useless_dig,events,10959707.000000,7124486.000000,6532175.000000
+dig_build,useless_dig_per1000,per 1000 org_ticks,335.288083,245.783251,202.397179
+dig_build,repeated_useless_dig_per1000,per 1000 org_ticks,89.632127,96.664675,101.376723
+dig_build,build_attempts,attempts,58705449.000000,21899840.000000,17090613.000000
+dig_build,build_successes,successes,17589993.000000,4548479.000000,2748587.000000
+dig_build,build_success_pct,% attempts,29.963135,20.769462,16.082437
+dig_build,build_possible_ticks,organism_ticks,36253138.000000,17099813.000000,13362715.000000
+dig_build,build_attempts_possible,attempts,17589993.000000,4548479.000000,2748587.000000
+dig_build,build_successes_possible,successes,17589993.000000,4548479.000000,2748587.000000
+dig_build,build_attempts_impossible,attempts,41115456.000000,17351361.000000,14342026.000000
+dig_build,build_missed_possible,ticks,18663145.000000,12551334.000000,10614128.000000
+dig_build,build_attempt_opportunity_pct,% possible ticks,48.519918,26.599583,20.569076
+dig_build,build_missed_opportunity_pct,% possible ticks,51.480082,73.400417,79.430924
+dig_build,build_success_per_possible_attempt_pct,% possible attempts,100.000000,100.000000,100.000000
+dig_build,useless_build_attempts,attempts,41115456.000000,17351361.000000,14342026.000000
+dig_build,repeated_useless_build,events,11882305.000000,6931304.000000,7804932.000000
+dig_build,useless_build_per1000,per 1000 org_ticks,336.255866,235.422411,222.582463
+dig_build,repeated_useless_build_per1000,per 1000 org_ticks,97.177440,94.043591,121.129399
+dig_build,useless_total,attempts,82112577.000000,35466348.000000,27383420.000000
+dig_build,useless_per1000,per 1000 org_ticks,671.543949,481.205661,424.979642
+dig_build,repeated_useless_total,events,22842012.000000,14055790.000000,14337107.000000
+dig_build,repeated_useless_per1000,per 1000 org_ticks,186.809567,190.708266,222.506122
+dig_build,repeated_useless_pct_of_useless,% useless,27.817921,39.631343,52.356890
+dig_build,dig_attempts_impossible_pct_of_attempts,% dig attempts,69.875551,79.764697,82.397556
+dig_build,build_attempts_impossible_pct_of_attempts,% build attempts,70.036865,79.230538,83.917563
+dig_build,adj_wall_mean,neighbors,0.393238,0.364669,0.366430
+dig_build,adj_food_mean,neighbors,0.009741,0.009334,0.009866
+dig_build,adj_free_mean,neighbors,0.597021,0.625998,0.623704
+outputs_by_situation,eat_on_cell_n,organism_ticks,970854.000000,550981.000000,541946.000000
+outputs_by_situation,eat_on_cell_out0_mean_fixed,fixed (1.0=FIXED_ONE),-0.719216,-0.921069,-0.467629
+outputs_by_situation,eat_on_cell_out0_mean_abs_fixed,fixed (1.0=FIXED_ONE),14660.262431,15.050481,10.291746
+outputs_by_situation,eat_on_cell_out0_std_fixed,fixed (1.0=FIXED_ONE),17876.900500,29.307526,22.438427
+outputs_by_situation,eat_on_cell_out1_mean_fixed,fixed (1.0=FIXED_ONE),40.836116,1.367405,-0.118434
+outputs_by_situation,eat_on_cell_out1_mean_abs_fixed,fixed (1.0=FIXED_ONE),14686.869647,15.247646,9.870017
+outputs_by_situation,eat_on_cell_out1_std_fixed,fixed (1.0=FIXED_ONE),17898.525357,29.594362,21.843741
+outputs_by_situation,eat_on_cell_out2_mean_fixed,fixed (1.0=FIXED_ONE),32.778880,2.851931,0.421755
+outputs_by_situation,eat_on_cell_out2_mean_abs_fixed,fixed (1.0=FIXED_ONE),14670.246317,15.114759,10.404336
+outputs_by_situation,eat_on_cell_out2_std_fixed,fixed (1.0=FIXED_ONE),17883.958000,29.477036,22.782770
+outputs_by_situation,eat_on_cell_out3_mean_fixed,fixed (1.0=FIXED_ONE),0.462277,0.081280,-0.409394
+outputs_by_situation,eat_on_cell_out3_mean_abs_fixed,fixed (1.0=FIXED_ONE),14690.263208,14.936277,9.889589
+outputs_by_situation,eat_on_cell_out3_std_fixed,fixed (1.0=FIXED_ONE),17908.647521,29.357453,21.831309
+outputs_by_situation,eat_on_cell_out4_mean_fixed,fixed (1.0=FIXED_ONE),-32.059969,-0.619683,0.906602
+outputs_by_situation,eat_on_cell_out4_mean_abs_fixed,fixed (1.0=FIXED_ONE),14663.218687,14.780230,10.167460
+outputs_by_situation,eat_on_cell_out4_std_fixed,fixed (1.0=FIXED_ONE),17881.283615,29.153043,22.196080
+outputs_by_situation,eat_visible_n,organism_ticks,8209522.000000,4837427.000000,4318772.000000
+outputs_by_situation,eat_visible_out0_mean_fixed,fixed (1.0=FIXED_ONE),5.880865,-0.116323,0.056592
+outputs_by_situation,eat_visible_out0_mean_abs_fixed,fixed (1.0=FIXED_ONE),15151.110282,6.151245,3.456765
+outputs_by_situation,eat_visible_out0_std_fixed,fixed (1.0=FIXED_ONE),18188.612944,13.649636,9.555941
+outputs_by_situation,eat_visible_out1_mean_fixed,fixed (1.0=FIXED_ONE),-0.301463,0.612574,0.039234
+outputs_by_situation,eat_visible_out1_mean_abs_fixed,fixed (1.0=FIXED_ONE),15156.646255,6.250611,3.334111
+outputs_by_situation,eat_visible_out1_std_fixed,fixed (1.0=FIXED_ONE),18193.071055,13.747170,9.090332
+outputs_by_situation,eat_visible_out2_mean_fixed,fixed (1.0=FIXED_ONE),8.478065,0.349611,0.512649
+outputs_by_situation,eat_visible_out2_mean_abs_fixed,fixed (1.0=FIXED_ONE),15152.659675,6.237134,3.681288
+outputs_by_situation,eat_visible_out2_std_fixed,fixed (1.0=FIXED_ONE),18189.692159,13.765586,9.809798
+outputs_by_situation,eat_visible_out3_mean_fixed,fixed (1.0=FIXED_ONE),-15.912566,-0.148773,-0.123193
+outputs_by_situation,eat_visible_out3_mean_abs_fixed,fixed (1.0=FIXED_ONE),15149.967984,6.081075,3.339839
+outputs_by_situation,eat_visible_out3_std_fixed,fixed (1.0=FIXED_ONE),18186.532148,13.575578,9.157241
+outputs_by_situation,eat_visible_out4_mean_fixed,fixed (1.0=FIXED_ONE),-2.101867,-0.330384,-0.040494
+outputs_by_situation,eat_visible_out4_mean_abs_fixed,fixed (1.0=FIXED_ONE),15149.623552,6.020323,3.462438
+outputs_by_situation,eat_visible_out4_std_fixed,fixed (1.0=FIXED_ONE),18185.280231,13.513658,9.338717
+outputs_by_situation,eat_none_n,organism_ticks,113093940.000000,68314690.000000,59573945.000000
+outputs_by_situation,eat_none_out0_mean_fixed,fixed (1.0=FIXED_ONE),1.070198,-0.112906,-0.000966
+outputs_by_situation,eat_none_out0_mean_abs_fixed,fixed (1.0=FIXED_ONE),15444.592949,5.041555,1.988978
+outputs_by_situation,eat_none_out0_std_fixed,fixed (1.0=FIXED_ONE),18366.468657,11.864932,6.018637
+outputs_by_situation,eat_none_out1_mean_fixed,fixed (1.0=FIXED_ONE),0.669471,0.333890,0.043159
+outputs_by_situation,eat_none_out1_mean_abs_fixed,fixed (1.0=FIXED_ONE),15446.156343,5.190172,2.047470
+outputs_by_situation,eat_none_out1_std_fixed,fixed (1.0=FIXED_ONE),18368.180401,11.975683,5.863945
+outputs_by_situation,eat_none_out2_mean_fixed,fixed (1.0=FIXED_ONE),3.057942,0.324602,0.196370
+outputs_by_situation,eat_none_out2_mean_abs_fixed,fixed (1.0=FIXED_ONE),15443.859328,5.146898,2.130753
+outputs_by_situation,eat_none_out2_std_fixed,fixed (1.0=FIXED_ONE),18365.978665,11.945994,6.126674
+outputs_by_situation,eat_none_out3_mean_fixed,fixed (1.0=FIXED_ONE),0.167030,-0.329106,-0.099067
+outputs_by_situation,eat_none_out3_mean_abs_fixed,fixed (1.0=FIXED_ONE),15446.615274,5.063082,1.991108
+outputs_by_situation,eat_none_out3_std_fixed,fixed (1.0=FIXED_ONE),18368.447360,11.863179,6.005659
+outputs_by_situation,eat_none_out4_mean_fixed,fixed (1.0=FIXED_ONE),-1.534387,-0.441566,-0.085709
+outputs_by_situation,eat_none_out4_mean_abs_fixed,fixed (1.0=FIXED_ONE),15446.301835,5.020334,2.057210
+outputs_by_situation,eat_none_out4_std_fixed,fixed (1.0=FIXED_ONE),18368.346614,11.830208,5.954447
+outputs_by_situation,move_free_n,organism_ticks,57158897.000000,34205792.000000,29476910.000000
+outputs_by_situation,move_free_out0_mean_fixed,fixed (1.0=FIXED_ONE),-1.366545,-0.163175,0.005331
+outputs_by_situation,move_free_out0_mean_abs_fixed,fixed (1.0=FIXED_ONE),15498.031605,6.709648,2.813907
+outputs_by_situation,move_free_out0_std_fixed,fixed (1.0=FIXED_ONE),18396.949004,14.511938,7.985532
+outputs_by_situation,move_free_out1_mean_fixed,fixed (1.0=FIXED_ONE),-1.919743,0.663764,0.033526
+outputs_by_situation,move_free_out1_mean_abs_fixed,fixed (1.0=FIXED_ONE),15500.472215,6.821560,2.810195
+outputs_by_situation,move_free_out1_std_fixed,fixed (1.0=FIXED_ONE),18400.030586,14.596008,7.741705
+outputs_by_situation,move_free_out2_mean_fixed,fixed (1.0=FIXED_ONE),3.713615,0.550906,0.288021
+outputs_by_situation,move_free_out2_mean_abs_fixed,fixed (1.0=FIXED_ONE),15496.902742,6.758990,2.904683
+outputs_by_situation,move_free_out2_std_fixed,fixed (1.0=FIXED_ONE),18396.633144,14.566358,8.044232
+outputs_by_situation,move_free_out3_mean_fixed,fixed (1.0=FIXED_ONE),-4.455499,-0.445048,-0.115537
+outputs_by_situation,move_free_out3_mean_abs_fixed,fixed (1.0=FIXED_ONE),15499.928841,6.655182,2.683605
+outputs_by_situation,move_free_out3_std_fixed,fixed (1.0=FIXED_ONE),18399.233833,14.465536,7.674604
+outputs_by_situation,move_free_out4_mean_fixed,fixed (1.0=FIXED_ONE),0.439263,-0.666358,-0.201882
+outputs_by_situation,move_free_out4_mean_abs_fixed,fixed (1.0=FIXED_ONE),15499.081885,6.604444,2.817461
+outputs_by_situation,move_free_out4_std_fixed,fixed (1.0=FIXED_ONE),18399.059477,14.427579,7.863172
+outputs_by_situation,move_obstacle_n,organism_ticks,65115419.000000,39497306.000000,34957753.000000
+outputs_by_situation,move_obstacle_out0_mean_fixed,fixed (1.0=FIXED_ONE),3.789024,-0.081064,-0.006399
+outputs_by_situation,move_obstacle_out0_mean_abs_fixed,fixed (1.0=FIXED_ONE),15348.988596,3.872471,1.603436
+outputs_by_situation,move_obstacle_out0_std_fixed,fixed (1.0=FIXED_ONE),18310.086832,9.793457,5.201121
+outputs_by_situation,move_obstacle_out1_mean_fixed,fixed (1.0=FIXED_ONE),3.418769,0.096758,0.048291
+outputs_by_situation,move_obstacle_out1_mean_abs_fixed,fixed (1.0=FIXED_ONE),15350.656208,4.047521,1.684556
+outputs_by_situation,move_obstacle_out1_std_fixed,fixed (1.0=FIXED_ONE),18311.224928,9.939332,5.066400
+outputs_by_situation,move_obstacle_out2_mean_fixed,fixed (1.0=FIXED_ONE),3.608868,0.166936,0.161657
+outputs_by_situation,move_obstacle_out2_mean_abs_fixed,fixed (1.0=FIXED_ONE),15349.049551,4.023357,1.797986
+outputs_by_situation,move_obstacle_out2_std_fixed,fixed (1.0=FIXED_ONE),18309.750395,9.920794,5.417033
+outputs_by_situation,move_obstacle_out3_mean_fixed,fixed (1.0=FIXED_ONE),2.201871,-0.200886,-0.092971
+outputs_by_situation,move_obstacle_out3_mean_abs_fixed,fixed (1.0=FIXED_ONE),15351.138892,3.946685,1.696259
+outputs_by_situation,move_obstacle_out3_std_fixed,fixed (1.0=FIXED_ONE),18311.721395,9.837203,5.436049
+outputs_by_situation,move_obstacle_out4_mean_fixed,fixed (1.0=FIXED_ONE),-3.793549,-0.235758,0.033220
+outputs_by_situation,move_obstacle_out4_mean_abs_fixed,fixed (1.0=FIXED_ONE),15350.891319,3.907073,1.715492
+outputs_by_situation,move_obstacle_out4_std_fixed,fixed (1.0=FIXED_ONE),18311.144076,9.794618,5.166103
+outputs_by_situation,move_mature_ahead_n,organism_ticks,888359.000000,589496.000000,554973.000000
+outputs_by_situation,move_mature_ahead_out0_mean_fixed,fixed (1.0=FIXED_ONE),4.767990,-0.359367,-0.092540
+outputs_by_situation,move_mature_ahead_out0_mean_abs_fixed,fixed (1.0=FIXED_ONE),14745.634680,9.877087,7.203814
+outputs_by_situation,move_mature_ahead_out0_std_fixed,fixed (1.0=FIXED_ONE),17938.028701,21.676961,17.345982
+outputs_by_situation,move_mature_ahead_out1_mean_fixed,fixed (1.0=FIXED_ONE),13.603867,0.836822,-0.390044
+outputs_by_situation,move_mature_ahead_out1_mean_abs_fixed,fixed (1.0=FIXED_ONE),14747.842873,9.983276,6.796048
+outputs_by_situation,move_mature_ahead_out1_std_fixed,fixed (1.0=FIXED_ONE),17935.611004,21.912623,16.653833
+outputs_by_situation,move_mature_ahead_out2_mean_fixed,fixed (1.0=FIXED_ONE),4.015779,1.343953,0.972433
+outputs_by_situation,move_mature_ahead_out2_mean_abs_fixed,fixed (1.0=FIXED_ONE),14743.425887,9.978082,7.470331
+outputs_by_situation,move_mature_ahead_out2_std_fixed,fixed (1.0=FIXED_ONE),17936.359090,21.907217,17.671245
+outputs_by_situation,move_mature_ahead_out3_mean_fixed,fixed (1.0=FIXED_ONE),-36.471878,-0.032799,-0.345825
+outputs_by_situation,move_mature_ahead_out3_mean_abs_fixed,fixed (1.0=FIXED_ONE),14742.700234,9.774028,6.886007
+outputs_by_situation,move_mature_ahead_out3_std_fixed,fixed (1.0=FIXED_ONE),17935.355854,21.668847,16.787774
+outputs_by_situation,move_mature_ahead_out4_mean_fixed,fixed (1.0=FIXED_ONE),-8.816641,-0.865875,0.069399
+outputs_by_situation,move_mature_ahead_out4_mean_abs_fixed,fixed (1.0=FIXED_ONE),14741.638093,9.676694,7.089839
+outputs_by_situation,move_mature_ahead_out4_std_fixed,fixed (1.0=FIXED_ONE),17931.456042,21.543126,17.087527
+outputs_by_situation,move_mature_side_behind_n,organism_ticks,8292017.000000,4798912.000000,4305745.000000
+outputs_by_situation,move_mature_side_behind_out0_mean_fixed,fixed (1.0=FIXED_ONE),5.227335,-0.178864,0.009832
+outputs_by_situation,move_mature_side_behind_out0_mean_abs_fixed,fixed (1.0=FIXED_ONE),15137.080680,6.715319,3.834093
+outputs_by_situation,move_mature_side_behind_out0_std_fixed,fixed (1.0=FIXED_ONE),18179.088312,15.125045,10.780163
+outputs_by_situation,move_mature_side_behind_out1_mean_fixed,fixed (1.0=FIXED_ONE),3.025310,0.671692,0.074719
+outputs_by_situation,move_mature_side_behind_out1_mean_abs_fixed,fixed (1.0=FIXED_ONE),15145.440255,6.825076,3.710545
+outputs_by_situation,move_mature_side_behind_out1_std_fixed,fixed (1.0=FIXED_ONE),18186.254850,15.235848,10.352342
+outputs_by_situation,move_mature_side_behind_out2_mean_fixed,fixed (1.0=FIXED_ONE),11.801340,0.514767,0.441947
+outputs_by_situation,move_mature_side_behind_out2_mean_abs_fixed,fixed (1.0=FIXED_ONE),15140.020238,6.796871,4.039116
+outputs_by_situation,move_mature_side_behind_out2_std_fixed,fixed (1.0=FIXED_ONE),18181.147910,15.244331,11.026062
+outputs_by_situation,move_mature_side_behind_out3_mean_fixed,fixed (1.0=FIXED_ONE),-11.792744,-0.136606,-0.130521
+outputs_by_situation,move_mature_side_behind_out3_mean_abs_fixed,fixed (1.0=FIXED_ONE),15139.776706,6.644133,3.707159
+outputs_by_situation,move_mature_side_behind_out3_std_fixed,fixed (1.0=FIXED_ONE),18180.967214,15.068350,10.381507
+outputs_by_situation,move_mature_side_behind_out4_mean_fixed,fixed (1.0=FIXED_ONE),-4.890068,-0.297820,0.064549
+outputs_by_situation,move_mature_side_behind_out4_mean_abs_fixed,fixed (1.0=FIXED_ONE),15136.383039,6.576934,3.838831
+outputs_by_situation,move_mature_side_behind_out4_std_fixed,fixed (1.0=FIXED_ONE),18176.989038,14.987579,10.580712
+outputs_by_situation,dig_possible_n,organism_ticks,37468427.000000,20825128.000000,18627574.000000
+outputs_by_situation,dig_possible_out0_mean_fixed,fixed (1.0=FIXED_ONE),3.979686,-0.026636,0.053118
+outputs_by_situation,dig_possible_out0_mean_abs_fixed,fixed (1.0=FIXED_ONE),15284.895386,4.319045,1.610042
+outputs_by_situation,dig_possible_out0_std_fixed,fixed (1.0=FIXED_ONE),18271.333790,10.607321,5.379380
+outputs_by_situation,dig_possible_out1_mean_fixed,fixed (1.0=FIXED_ONE),2.874975,-0.002291,0.031218
+outputs_by_situation,dig_possible_out1_mean_abs_fixed,fixed (1.0=FIXED_ONE),15285.837191,4.487538,1.694940
+outputs_by_situation,dig_possible_out1_std_fixed,fixed (1.0=FIXED_ONE),18272.291488,10.751891,5.267872
+outputs_by_situation,dig_possible_out2_mean_fixed,fixed (1.0=FIXED_ONE),4.676304,0.119210,0.183315
+outputs_by_situation,dig_possible_out2_mean_abs_fixed,fixed (1.0=FIXED_ONE),15285.102914,4.461576,1.802428
+outputs_by_situation,dig_possible_out2_std_fixed,fixed (1.0=FIXED_ONE),18271.341469,10.727262,5.555016
+outputs_by_situation,dig_possible_out3_mean_fixed,fixed (1.0=FIXED_ONE),0.484146,-0.671097,-0.453222
+outputs_by_situation,dig_possible_out3_mean_abs_fixed,fixed (1.0=FIXED_ONE),15287.225436,4.386352,1.668155
+outputs_by_situation,dig_possible_out3_std_fixed,fixed (1.0=FIXED_ONE),18273.876797,10.676826,5.331510
+outputs_by_situation,dig_possible_out4_mean_fixed,fixed (1.0=FIXED_ONE),-1.540883,0.158170,0.357682
+outputs_by_situation,dig_possible_out4_mean_abs_fixed,fixed (1.0=FIXED_ONE),15286.664223,4.329863,1.720485
+outputs_by_situation,dig_possible_out4_std_fixed,fixed (1.0=FIXED_ONE),18272.719943,10.573037,5.320242
+outputs_by_situation,dig_impossible_n,organism_ticks,84805889.000000,52877970.000000,45807089.000000
+outputs_by_situation,dig_impossible_out0_mean_fixed,fixed (1.0=FIXED_ONE),0.229950,-0.155616,-0.023054
+outputs_by_situation,dig_impossible_out0_mean_abs_fixed,fixed (1.0=FIXED_ONE),15477.760382,5.531913,2.379689
+outputs_by_situation,dig_impossible_out0_std_fixed,fixed (1.0=FIXED_ONE),18385.717983,12.788971,7.064738
+outputs_by_situation,dig_impossible_out1_mean_fixed,fixed (1.0=FIXED_ONE),0.060884,0.502553,0.045733
+outputs_by_situation,dig_impossible_out1_mean_abs_fixed,fixed (1.0=FIXED_ONE),15480.269664,5.668702,2.404683
+outputs_by_situation,dig_impossible_out1_std_fixed,fixed (1.0=FIXED_ONE),18388.246078,12.888621,6.846290
+outputs_by_situation,dig_impossible_out2_mean_fixed,fixed (1.0=FIXED_ONE),3.207859,0.434115,0.234165
+outputs_by_situation,dig_impossible_out2_mean_abs_fixed,fixed (1.0=FIXED_ONE),15476.954645,5.620403,2.508340
+outputs_by_situation,dig_impossible_out2_std_fixed,fixed (1.0=FIXED_ONE),18385.244172,12.863678,7.175730
+outputs_by_situation,dig_impossible_out3_mean_fixed,fixed (1.0=FIXED_ONE),-1.526261,-0.173645,0.039005
+outputs_by_situation,dig_impossible_out3_mean_abs_fixed,fixed (1.0=FIXED_ONE),15479.660698,5.525607,2.343046
+outputs_by_situation,dig_impossible_out3_std_fixed,fixed (1.0=FIXED_ONE),18387.392482,12.755388,6.987458
+outputs_by_situation,dig_impossible_out4_mean_fixed,fixed (1.0=FIXED_ONE),-1.935907,-0.669447,-0.250012
+outputs_by_situation,dig_impossible_out4_mean_abs_fixed,fixed (1.0=FIXED_ONE),15479.147713,5.485444,2.422580
+outputs_by_situation,dig_impossible_out4_std_fixed,fixed (1.0=FIXED_ONE),18387.341165,12.733994,6.968288
+outputs_by_situation,build_possible_n,organism_ticks,36253138.000000,17099813.000000,13362715.000000
+outputs_by_situation,build_possible_out0_mean_fixed,fixed (1.0=FIXED_ONE),-4.024491,-0.406607,-0.200575
+outputs_by_situation,build_possible_out0_mean_abs_fixed,fixed (1.0=FIXED_ONE),15749.024419,6.652006,2.799286
+outputs_by_situation,build_possible_out0_std_fixed,fixed (1.0=FIXED_ONE),18546.264064,14.078897,7.593901
+outputs_by_situation,build_possible_out1_mean_fixed,fixed (1.0=FIXED_ONE),-3.729056,0.881510,0.114913
+outputs_by_situation,build_possible_out1_mean_abs_fixed,fixed (1.0=FIXED_ONE),15751.661487,6.799054,2.860574
+outputs_by_situation,build_possible_out1_std_fixed,fixed (1.0=FIXED_ONE),18549.677577,14.180773,7.501779
+outputs_by_situation,build_possible_out2_mean_fixed,fixed (1.0=FIXED_ONE),3.507469,0.635507,0.088630
+outputs_by_situation,build_possible_out2_mean_abs_fixed,fixed (1.0=FIXED_ONE),15747.090668,6.717653,2.879701
+outputs_by_situation,build_possible_out2_std_fixed,fixed (1.0=FIXED_ONE),18545.695632,14.144847,7.662464
+outputs_by_situation,build_possible_out3_mean_fixed,fixed (1.0=FIXED_ONE),-1.633354,0.881023,0.715045
+outputs_by_situation,build_possible_out3_mean_abs_fixed,fixed (1.0=FIXED_ONE),15749.048775,6.608957,2.703982
+outputs_by_situation,build_possible_out3_std_fixed,fixed (1.0=FIXED_ONE),18547.077282,13.957822,7.312152
+outputs_by_situation,build_possible_out4_mean_fixed,fixed (1.0=FIXED_ONE),-0.011403,-2.254647,-1.269309
+outputs_by_situation,build_possible_out4_mean_abs_fixed,fixed (1.0=FIXED_ONE),15750.165907,6.630419,2.896571
+outputs_by_situation,build_possible_out4_std_fixed,fixed (1.0=FIXED_ONE),18548.973271,13.952959,7.537060
+outputs_by_situation,build_impossible_n,organism_ticks,86021178.000000,56603285.000000,51071948.000000
+outputs_by_situation,build_impossible_out0_mean_fixed,fixed (1.0=FIXED_ONE),3.656241,-0.032338,0.051176
+outputs_by_situation,build_impossible_out0_mean_abs_fixed,fixed (1.0=FIXED_ONE),15279.431075,4.747303,1.989189
+outputs_by_situation,build_impossible_out0_std_fixed,fixed (1.0=FIXED_ONE),18267.714706,11.587942,6.341916
+outputs_by_situation,build_impossible_out1_mean_fixed,fixed (1.0=FIXED_ONE),2.883873,0.202331,0.022338
+outputs_by_situation,build_impossible_out1_mean_abs_fixed,fixed (1.0=FIXED_ONE),15281.203753,4.892657,2.026536
+outputs_by_situation,build_impossible_out1_std_fixed,fixed (1.0=FIXED_ONE),18269.179935,11.701516,6.118420
+outputs_by_situation,build_impossible_out2_mean_fixed,fixed (1.0=FIXED_ONE),3.721204,0.257416,0.253697
+outputs_by_situation,build_impossible_out2_mean_abs_fixed,fixed (1.0=FIXED_ONE),15279.542084,4.862576,2.153707
+outputs_by_situation,build_impossible_out2_std_fixed,fixed (1.0=FIXED_ONE),18267.491513,11.682079,6.486215
+outputs_by_situation,build_impossible_out3_mean_fixed,fixed (1.0=FIXED_ONE),-0.605450,-0.675279,-0.317408
+outputs_by_situation,build_impossible_out3_mean_abs_fixed,fixed (1.0=FIXED_ONE),15282.309185,4.779180,2.002455
+outputs_by_situation,build_impossible_out3_std_fixed,fixed (1.0=FIXED_ONE),18270.136515,11.600873,6.325435
+outputs_by_situation,build_impossible_out4_mean_fixed,fixed (1.0=FIXED_ONE),-2.574917,0.113932,0.238328
+outputs_by_situation,build_impossible_out4_mean_abs_fixed,fixed (1.0=FIXED_ONE),15281.088189,4.714393,2.042486
+outputs_by_situation,build_impossible_out4_std_fixed,fixed (1.0=FIXED_ONE),18268.770282,11.518515,6.215803
