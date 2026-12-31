@@ -80,7 +80,7 @@ int main() {
             if (orgs[i].material < mat_before) period_builds++;
             fixed reward = step_reward(orgs[i], ate);
             update_plasticity(orgs[i], genomes[i], reward, h, out);
-            for (int k = 0; k < ACTION_OUT; ++k) orgs[i].prev_out[k] = out[k];
+            organism_store_prev_out(orgs[i], out);
 
             if (!orgs[i].alive) {
                 deaths++;

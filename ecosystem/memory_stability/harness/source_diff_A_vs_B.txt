@@ -1,0 +1,11 @@
+--- /tmp/task115_srcA/organism.cpp
++++ /tmp/task115_srcB/organism.cpp
+@@ -95,7 +95,7 @@
+ 
+ void organism_store_prev_out(Organism& o, const fixed out[OUT]) noexcept {
+     for (int k = 0; k < ACTION_OUT; ++k) {
+-        o.prev_out[k] = out[k];
++        o.prev_out[k] = clamp_fixed(out[k], -FIXED_ONE, FIXED_ONE);
+     }
+ }
+ 

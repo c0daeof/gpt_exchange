@@ -45,6 +45,7 @@ void organism_sense(Organism& o, const World& w, fixed in[IN],
                     const Organism* all_orgs = nullptr, int n_orgs = 0) noexcept;
 bool organism_act(Organism& o, World& w, const fixed out[OUT],
                   const Organism* all_orgs, int n_orgs) noexcept;
+void organism_store_prev_out(Organism& o, const fixed out[OUT]) noexcept;
 fixed step_reward(Organism& o, bool ate) noexcept;
 void organism_drop_material(Organism& o, World& w,
                             const Organism* all_orgs, int n_orgs) noexcept;

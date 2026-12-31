@@ -1,0 +1,14 @@
+check,scope,result,detail
+A_matches_previous_reference,A seed12345 1M,OK,main.csv SHA 4c21ed339b094b8f4843d234ca7d8aee70da43563190a11d1ee4d4c0a3bb658f vs reference 4c21ed339b094b8f4843d234ca7d8aee70da43563190a11d1ee4d4c0a3bb658f
+repeat_byte_identical,A seed12345,OK,main.csv + raw_outputs/memory_metrics/neural_metrics/summary_metrics/diagnostic_config
+repeat_byte_identical,A seed23456,OK,main.csv + raw_outputs/memory_metrics/neural_metrics/summary_metrics/diagnostic_config
+repeat_byte_identical,A seed34567,OK,main.csv + raw_outputs/memory_metrics/neural_metrics/summary_metrics/diagnostic_config
+repeat_byte_identical,B seed12345,OK,main.csv + raw_outputs/memory_metrics/neural_metrics/summary_metrics/diagnostic_config
+repeat_byte_identical,B seed23456,OK,main.csv + raw_outputs/memory_metrics/neural_metrics/summary_metrics/diagnostic_config
+repeat_byte_identical,B seed34567,OK,main.csv + raw_outputs/memory_metrics/neural_metrics/summary_metrics/diagnostic_config
+logging_invariant_B,B seed12345 1M,OK,log=1 SHA ebb39482972c60e76733f77efd2bf2ea3bd0608947515614c5fa68ee446d4e82 == log=0 SHA ebb39482972c60e76733f77efd2bf2ea3bd0608947515614c5fa68ee446d4e82
+pilot_100k_completed,A/B x 3 seeds,OK,all 6 pilot runs completed without errors; merged in short_100k/
+linux_ctest,linux-debug,OK,10/10 passed (402.46 s); test_memory 328/328
+windows_cross_build,windows-cross,OK,cmake --build --preset windows-cross succeeded
+windows_dist_check,ecosystem/dist,OK,"dist/check: OK (6 files, ecosystem_sim.exe;ecosystem_vis.exe imports verified)"
+source_diff_only_recurrent_store,A vs B source,OK,diff -u /tmp/task115_srcA/organism.cpp /tmp/task115_srcB/organism.cpp: only organism_store_prev_out raw vs clamp_fixed; diagnostics and all other source identical

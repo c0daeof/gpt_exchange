@@ -1,0 +1,6 @@
+run_id,seed,world_seed,ticks,main_sha256,status,note
+diag_seed12345,12345,1000,1000000,4c21ed339b094b8f4843d234ca7d8aee70da43563190a11d1ee4d4c0a3bb658f,ok,primary diagnostic run
+diag_seed23456,23456,1000,1000000,01e359cf50410eda9aa3e40542c562f1765f5f8cf8f847e97befbf4a59ebc32a,ok,primary diagnostic run
+diag_seed34567,34567,1000,1000000,b32425ffa6b4d3e44f48ed11902e4394266ec642cfc81a305e77d69dde0302bd,ok,primary diagnostic run
+verify_clean,12345,1000,1000000,4c21ed339b094b8f4843d234ca7d8aee70da43563190a11d1ee4d4c0a3bb658f,ok,logging=0 matches reference 4c21ed33...
+diag_seed12345,12345,1000,1000000,4c21ed339b094b8f4843d234ca7d8aee70da43563190a11d1ee4d4c0a3bb658f,ok,repeat all 7 diagnostic CSVs byte-identical

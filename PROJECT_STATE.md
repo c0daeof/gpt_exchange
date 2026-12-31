@@ -1,15 +1,18 @@
 # PROJECT_STATE — текущее состояние проекта
 
 ## Актуальная задача
-Task 11.2: 8-channel working memory — выполнена (после Task 11.1 и 11.1.1).
-Архитектура мозга: **78 → 32 → 13** (`IN=78`, `HID=32`, `OUT=13`), `sizeof(Genome)=11836` байт.
-Входы 0..69 сохранены без изменений; 70..77 — 8 каналов чтения памяти.
-Выходы 0..4 (`turn, speed, eat, dig, build`) сохранили семантику/пороги;
-выходы 5..12 — запись 8 каналов памяти.
+Task 11.5: ограничение рекуррентной обратной связи `prev_out` — выполнена (после Task 11.4).
+`Organism.prev_out[0..4]` при записи ограничивается `clamp_fixed(..., -FIXED_ONE, +FIXED_ONE)`
+через `organism_store_prev_out()`; `out[0..4]` и действия не изменяются, `in[34..38]`
+по-прежнему читает `prev_out` без clamp. Ранее (Task 11.2): 8-channel working memory —
+архитектура мозга **78 → 32 → 13** (`IN=78`, `HID=32`, `OUT=13`), `sizeof(Genome)=11836` байт;
+входы 0..69 без изменений, 70..77 — чтение памяти; выходы 0..4 — действия, 5..12 — запись памяти.
 Память `Organism.memory[8]` — fixed, индивидуальная, не в Genome, не наследуется,
 обнуляется при рождении/reset/переиспользовании слота; ограничена [-1,+1].
 Физика движения, еда/копание/строительство, стоимости, экология, размножение,
-reward, plasticity (кроме размерности 13 выходов), сенсоры 0..69 и действия не изменялись.
+reward, plasticity (кроме размерности 13 выходов), сенсоры 0..69 и действия не изменялись;
+в Task 11.5 не менялись архитектура, активации, веса/bias, plasticity, mutation/selection,
+размножение, экология, физика и fixed.h.
 
 ## Карта входов (единый источник истины — `ecosystem/src/input_layout.h`)
 ### Legacy 0..45 (индексы и смысл заморожены)
@@ -120,3 +123,25 @@ reward, plasticity (кроме размерности 13 выходов), сен
 - Ранее (Task 11.1/11.1.1): CTest 9/9; test_sensors 584/584.
 - Viewer: запущен `ecosystem_vis --frames=240 --shot-frame=180 --seed=12345 --tab=brain --shot=/tmp/vis_task111_brain.ppm`, скриншот `/tmp/vis_task111_brain.png`; видны action feedback summary,
   "dig FAIL(no wall)", "build OK", recent timers и вертикальный скролл новых сенсоров.
+
+## Task 11.5: ограничение рекуррентной обратной связи prev_out
+
+- `src/organism.h/.cpp`: добавлена `organism_store_prev_out(Organism&, const fixed out[OUT])`,
+  записывающая `prev_out[k] = clamp_fixed(out[k], -FIXED_ONE, FIXED_ONE)` для `k=0..4`.
+- `src/main_host.cpp`, `src/sim_visual.cpp`: запись `prev_out` переведена на helper;
+  сырые `out[0..4]` и действия не изменяются, `in[34..38]` читает `prev_out` как раньше.
+  Архитектура, активации, веса/bias, plasticity, reward, эволюция, экология, физика и
+  `fixed.h` не менялись.
+- `tests/test_memory.cpp`: добавлены проверки диапазона/клампа `prev_out`, чтения в
+  `in[34..38]`, неизменности `out[0..4]`, независимости памяти и сброса при рождении/
+  переиспользовании слота (фактический путь sense→forward_plastic→act→store→sense).
+- Проверки: `test_memory` **328/328**, CTest **10/10** (402.46 с), Linux build OK,
+  Windows cross-build OK, `dist/check: OK (6 files ...)`.
+- Эксперимент A (raw) vs B (clamp): world seed 1000, seeds 12345/23456/34567, пилот 100k
+  + полный 1M, повторы побайтно совпали; A main SHA `4c21ed33…` совпал с эталоном;
+  B `log=0` = `log=1`. B: overflow 0 (A output eval ov 95.5%, hidden 30.1%), raw mean_abs
+  15 739 → ~16.5–17, memory mean_abs 0.980→0.921, frac>0.5 0.978→0.919,
+  adj corr 0.007→0.087, lag1 mean corr 0.058→0.433; остаточное насыщение памяти в B
+  связано с ограниченными выходами >1, а не с overflow/разрастанием рекуррентности.
+- Артефакты: `ecosystem/memory_stability/` (CSV, `short_100k/`, `plots/*.svg`, `harness/`),
+  `MEMORY_STABILITY_REPORT.md`; коммит не создавался.

@@ -9,10 +9,13 @@ cross-compile), финиш — ESP32-S3.
 
 ## ТЕКУЩЕЕ СОСТОЯНИЕ (v1.0-rc + Exploration Memory v1 / UI redesign)
 
-> Актуально после **Task 11.2 (8-channel Working Memory)**:
+> Актуально после **Task 11.5 (Clamp prev_out, после Task 11.2 Working Memory)**:
 > `IN=78` (0..45 legacy, 46..69 sensors/action feedback, 70..77 memory read),
 > `HID=32`, `OUT=13` (0..4 actions, 5..12 memory writes), `sizeof(Genome)=11836`.
-> Подробная карта входов/выходов, lifecycle памяти и тесты — в `PROJECT_STATE.md`.
+> `prev_out[0..4]` записывается через `organism_store_prev_out` с clamp `[-1,+1]`;
+> `out[0..4]`/действия не изменяются, `in[34..38]` читает `prev_out` без изменений.
+> Подробная карта входов/выходов, lifecycle памяти и тесты — в `PROJECT_STATE.md`;
+> результаты Task 11.4/11.5 — `MEMORY_DIAGNOSTICS_REPORT.md`, `MEMORY_STABILITY_REPORT.md`.
 > Описание ниже (IN=46 и т.д.) отражает состояние до Task 11.1/11.2.
 Реализовано и проверено на хосте:
 - Fixed-point ядро Q16.16 (`fixed.h`), детерминированный xorshift32 RNG

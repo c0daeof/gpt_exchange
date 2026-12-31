@@ -1,0 +1,4 @@
+run_id,seed,world_seed,total_ticks,IN,HID,OUT,ACTION_OUT,MEMORY_CHANNELS,snapshot_ticks,early_window_len,plasticity_sample_period,early_plasticity_sample_period,D_memory_input,E_neg_input,E_pos_input,near_zero_weight_threshold,diagnostic_only,forced_zero_memory
+diag_seed12345,12345,1000,1000000,78,32,13,5,8,0;1000;10000;100000;500000;1000000,100,500,100,0.500,-1.0,1.0,0.010,1,0
+diag_seed23456,23456,1000,1000000,78,32,13,5,8,0;1000;10000;100000;500000;1000000,100,500,100,0.500,-1.0,1.0,0.010,1,0
+diag_seed34567,34567,1000,1000000,78,32,13,5,8,0;1000;10000;100000;500000;1000000,100,500,100,0.500,-1.0,1.0,0.010,1,0

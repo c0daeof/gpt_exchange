@@ -237,7 +237,7 @@ void sim_advance_tick() {
         if (g_sim.orgs[i].material < mat_before) builds++;
         fixed reward = step_reward(g_sim.orgs[i], ate);
         update_plasticity(g_sim.orgs[i], g_sim.genomes[i], reward, h, out);
-        for (int k = 0; k < ACTION_OUT; ++k) g_sim.orgs[i].prev_out[k] = out[k];
+        organism_store_prev_out(g_sim.orgs[i], out);
         if (!g_sim.orgs[i].alive) {
             clear_brain_snapshot(i);
             deaths++;

@@ -93,6 +93,12 @@ void organism_reset(Organism& o, World& w, Rng& rng,
     o.recent_fail_timer = 0;
 }
 
+void organism_store_prev_out(Organism& o, const fixed out[OUT]) noexcept {
+    for (int k = 0; k < ACTION_OUT; ++k) {
+        o.prev_out[k] = clamp_fixed(out[k], -FIXED_ONE, FIXED_ONE);
+    }
+}
+
 void organism_sense(Organism& o, const World& w, fixed in[IN],
                     const Organism* all_orgs, int n_orgs) noexcept {
     in[0] = sub(mul(div(o.x, from_int(GRID_W)), from_int(2)), FIXED_ONE);
