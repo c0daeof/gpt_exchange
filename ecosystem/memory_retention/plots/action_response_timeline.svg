@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="560" viewBox="0 0 1050 560">
+<rect width="100%" height="100%" fill="white"/>
+<text x="525.0" y="22" text-anchor="middle" font-family="sans-serif" font-size="16">Action-output change after signal vs control (mean over 36 genomes)</text>
+<line x1="90" y1="480" x2="1000" y2="480" stroke="black"/>
+<line x1="90" y1="70" x2="90" y2="480" stroke="black"/>
+<line x1="90.0" y1="480" x2="90.0" y2="485" stroke="black"/>
+<text x="90.0" y="498" text-anchor="middle" font-family="sans-serif" font-size="10">100</text>
+<line x1="203.8" y1="480" x2="203.8" y2="485" stroke="black"/>
+<text x="203.8" y="498" text-anchor="middle" font-family="sans-serif" font-size="10">105</text>
+<line x1="317.5" y1="480" x2="317.5" y2="485" stroke="black"/>
+<text x="317.5" y="498" text-anchor="middle" font-family="sans-serif" font-size="10">110</text>
+<line x1="340.2" y1="480" x2="340.2" y2="485" stroke="black"/>
+<text x="340.2" y="498" text-anchor="middle" font-family="sans-serif" font-size="10">111</text>
+<line x1="431.2" y1="480" x2="431.2" y2="485" stroke="black"/>
+<text x="431.2" y="498" text-anchor="middle" font-family="sans-serif" font-size="10">115</text>
+<line x1="545.0" y1="480" x2="545.0" y2="485" stroke="black"/>
+<text x="545.0" y="498" text-anchor="middle" font-family="sans-serif" font-size="10">120</text>
+<line x1="658.8" y1="480" x2="658.8" y2="485" stroke="black"/>
+<text x="658.8" y="498" text-anchor="middle" font-family="sans-serif" font-size="10">125</text>
+<line x1="772.5" y1="480" x2="772.5" y2="485" stroke="black"/>
+<text x="772.5" y="498" text-anchor="middle" font-family="sans-serif" font-size="10">130</text>
+<line x1="886.2" y1="480" x2="886.2" y2="485" stroke="black"/>
+<text x="886.2" y="498" text-anchor="middle" font-family="sans-serif" font-size="10">135</text>
+<line x1="1000.0" y1="480" x2="1000.0" y2="485" stroke="black"/>
+<text x="1000.0" y="498" text-anchor="middle" font-family="sans-serif" font-size="10">140</text>
+<line x1="85" y1="485.7" x2="90" y2="485.7" stroke="black"/>
+<text x="82" y="489.7" text-anchor="end" font-family="sans-serif" font-size="10">1e-6</text>
+<line x1="85" y1="333.5" x2="90" y2="333.5" stroke="black"/>
+<text x="82" y="337.5" text-anchor="end" font-family="sans-serif" font-size="10">1e-4</text>
+<line x1="85" y1="181.3" x2="90" y2="181.3" stroke="black"/>
+<text x="82" y="185.3" text-anchor="end" font-family="sans-serif" font-size="10">1e-2</text>
+<line x1="85" y1="29.2" x2="90" y2="29.2" stroke="black"/>
+<text x="82" y="33.2" text-anchor="end" font-family="sans-serif" font-size="10">1e0</text>
+<text x="18" y="275.0" transform="rotate(-90 18 275.0)" text-anchor="middle" font-family="sans-serif" font-size="12">mean |action_s - action_control|</text>
+<text x="545.0" y="516" text-anchor="middle" font-family="sans-serif" font-size="12">tick</text>
+<polyline fill="none" stroke="#1f77b4" stroke-width="2" points="90.0,713.9 112.8,83.4 135.5,84.8 158.2,84.7 181.0,84.7 203.8,84.7 226.5,84.7 249.2,84.7 272.0,84.7 294.8,84.7 317.5,84.7 340.2,138.9 363.0,224.9 385.8,262.0 408.5,318.6 431.2,389.3 454.0,412.2 476.8,449.7 499.5,463.6 522.2,466.6 545.0,475.6 567.8,475.6 590.5,466.6 613.2,471.7 636.0,480.0 658.8,466.6 681.5,471.7 704.2,475.6 727.0,469.9 749.8,471.7 772.5,475.6 795.2,466.6 818.0,475.6 840.8,475.6 863.5,466.6 886.2,471.7 909.0,480.0 931.8,466.6 954.5,471.7 977.2,475.6 1000.0,469.9" />
+<polyline fill="none" stroke="#2ca02c" stroke-width="2" points="90.0,713.9 112.8,91.8 135.5,91.7 158.2,91.7 181.0,91.7 203.8,91.7 226.5,91.7 249.2,91.7 272.0,91.7 294.8,91.7 317.5,91.7 340.2,178.0 363.0,233.3 385.8,303.6 408.5,360.9 431.2,409.6 454.0,437.3 476.8,453.7 499.5,460.8 522.2,449.7 545.0,465.1 567.8,468.2 590.5,460.8 613.2,468.2 636.0,468.2 658.8,460.8 681.5,465.1 704.2,471.7 727.0,460.8 749.8,465.1 772.5,468.2 795.2,463.6 818.0,465.1 840.8,468.2 863.5,460.8 886.2,468.2 909.0,468.2 931.8,460.8 954.5,465.1 977.2,471.7 1000.0,460.8" />
+<polyline fill="none" stroke="#d62728" stroke-width="2" points="90.0,713.9 112.8,70.4 135.5,70.7 158.2,71.0 181.0,71.0 203.8,71.0 226.5,71.0 249.2,71.0 272.0,71.0 294.8,71.0 317.5,71.0 340.2,170.4 363.0,201.2 385.8,270.6 408.5,328.5 431.2,376.5 454.0,420.0 476.8,433.6 499.5,440.0 522.2,446.1 545.0,454.8 567.8,454.8 590.5,449.7 613.2,452.7 636.0,457.1 658.8,449.7 681.5,452.7 704.2,454.8 727.0,451.7 749.8,452.7 772.5,454.8 795.2,449.7 818.0,454.8 840.8,454.8 863.5,449.7 886.2,452.7 909.0,457.1 931.8,449.7 954.5,452.7 977.2,454.8 1000.0,451.7" />
+<polyline fill="none" stroke="#1f77b4" stroke-width="2" stroke-dasharray="6,4" points="90.0,713.9 112.8,83.3 135.5,84.8 158.2,84.8 181.0,84.8 203.8,84.8 226.5,84.8 249.2,84.8 272.0,84.8 294.8,84.8 317.5,84.8 340.2,158.8 363.0,266.3 385.8,322.3 408.5,404.4 431.2,446.1 454.0,460.8 476.8,475.6 499.5,462.2 522.2,457.1 545.0,466.6 567.8,466.6 590.5,463.6 613.2,462.2 636.0,459.5 658.8,468.2 681.5,469.9 704.2,455.9 727.0,460.8 749.8,475.6 772.5,462.2 795.2,457.1 818.0,466.6 840.8,466.6 863.5,463.6 886.2,462.2 909.0,459.5 931.8,468.2 954.5,469.9 977.2,455.9 1000.0,460.8" />
+<polyline fill="none" stroke="#2ca02c" stroke-width="2" stroke-dasharray="6,4" points="90.0,713.9 112.8,92.2 135.5,92.2 158.2,92.2 181.0,92.2 203.8,92.2 226.5,92.2 249.2,92.2 272.0,92.2 294.8,92.2 317.5,92.2 340.2,200.4 363.0,274.6 385.8,371.2 408.5,423.2 431.2,441.4 454.0,448.8 476.8,460.8 499.5,457.1 522.2,457.1 545.0,457.1 567.8,454.8 590.5,458.3 613.2,462.2 636.0,451.7 658.8,455.9 681.5,463.6 704.2,455.9 727.0,452.7 749.8,460.8 772.5,457.1 795.2,457.1 818.0,457.1 840.8,454.8 863.5,458.3 886.2,462.2 909.0,451.7 931.8,455.9 954.5,463.6 977.2,455.9 1000.0,452.7" />
+<polyline fill="none" stroke="#d62728" stroke-width="2" stroke-dasharray="6,4" points="90.0,713.9 112.8,70.0 135.5,70.1 158.2,70.2 181.0,70.1 203.8,70.1 226.5,70.1 249.2,70.1 272.0,70.1 294.8,70.1 317.5,70.1 340.2,188.7 363.0,249.2 385.8,345.8 408.5,413.7 431.2,434.2 454.0,443.7 476.8,452.7 499.5,446.2 522.2,448.8 545.0,450.7 567.8,447.9 590.5,447.0 613.2,452.7 636.0,446.2 658.8,448.8 681.5,450.7 704.2,447.9 727.0,447.0 749.8,452.7 772.5,446.2 795.2,448.8 818.0,450.7 840.8,447.9 863.5,447.0 886.2,452.7 909.0,446.2 931.8,448.8 954.5,450.7 977.2,447.9 1000.0,447.0" />
+<line x1="317.5" y1="480" x2="317.5" y2="70" stroke="gray" stroke-dasharray="3,3"/>
+<text x="321.5" y="82" font-family="sans-serif" font-size="10">signal off</text>
+<line x1="730" y1="90" x2="755" y2="90" stroke="#1f77b4" stroke-width="3"/>
+<text x="762" y="94" font-family="sans-serif" font-size="12">signal type 1 (solid=div16, dashed=div32)</text>
+<line x1="730" y1="108" x2="755" y2="108" stroke="#2ca02c" stroke-width="3"/>
+<text x="762" y="112" font-family="sans-serif" font-size="12">signal type 2 (solid=div16, dashed=div32)</text>
+<line x1="730" y1="126" x2="755" y2="126" stroke="#d62728" stroke-width="3"/>
+<text x="762" y="130" font-family="sans-serif" font-size="12">signal type 3 (solid=div16, dashed=div32)</text>
+</svg>

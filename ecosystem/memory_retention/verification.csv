@@ -1,0 +1,13 @@
+population_seed,organism_id,genome_id,divisor,signal_type,trial_id,tick,phase,check,result,detail
+0,0,ALL,0,ALL,0,0,verify,repeat_byte_identical,OK,all 4 harness CSVs identical across two independent runs
+0,0,ALL,0,ALL,0,0,verify,logging_invariant,OK,log=1 hash=32dccf510554667a; log=0 output: genomes=36 hash=32dccf510554667a total_overflow=0 logging=0
+0,0,ALL,0,ALL,0,0,verify,same_genomes_div16_32,OK,36 unique genomes tested with both divisor 16 and 32
+0,0,ALL,0,ALL,0,0,verify,phase_a_identical_across_signals,OK,max abs memory difference in phase A across signal conditions = 0.000e+00
+0,0,ALL,0,ALL,0,0,verify,zero_memory_mode,OK,max |memory| over all zero-mode rows = 0.000e+00
+0,0,ALL,0,ALL,0,0,verify,zero_memory_actions_identical_post_signal,OK,max |action_s - action_control| in zero-memory mode after signal = 0.000e+00
+0,0,ALL,0,ALL,0,0,verify,no_overflow,OK,total_overflow_events over all 576 trials = 0
+0,0,ALL,0,ALL,0,0,verify,genome_capture_matches_task12,OK,checkpoint 100000 main.csv SHA match Task12: C/12345:OK C/23456:OK C/34567:OK D/12345:OK D/23456:OK D/34567:OK
+0,0,ALL,0,ALL,0,0,verify,external_inputs_restored_baseline,OK,external inputs 0..69 fixed at baseline 0 except signal input during B/D only; signal input restored to 0 during A/C; recurrent memory inputs 70..77 are dynamic state (zeroed in control)
+0,0,ALL,0,ALL,0,0,verify,genome_selection,OK,"36 genomes selected: 12 per seed (6 from Task12 C/16 + 6 from D/32), varied age/food/energy; checkpoint 100000"
+0,0,ALL,0,ALL,0,0,verify,working_simulation_unchanged,OK,diagnostic harness only; no changes to ecosystem/src or tests in Task 13
+0,0,ALL,0,ALL,0,0,verify,existing_tests,OK,ctest linux-debug 10/10 passed (405.01 s); test_memory 328/328; working simulation unchanged

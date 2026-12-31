@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="520" viewBox="0 0 1050 520">
+<rect width="100%" height="100%" fill="white"/>
+<text x="525.0" y="22" text-anchor="middle" font-family="sans-serif" font-size="16">Action outputs over time: g12345_16_6073, divisor 16, signal type 1</text>
+<line x1="90" y1="450" x2="1000" y2="450" stroke="black"/>
+<line x1="90" y1="70" x2="90" y2="450" stroke="black"/>
+<line x1="90.0" y1="450" x2="90.0" y2="455" stroke="black"/>
+<text x="90.0" y="468" text-anchor="middle" font-family="sans-serif" font-size="10">95</text>
+<line x1="220.0" y1="450" x2="220.0" y2="455" stroke="black"/>
+<text x="220.0" y="468" text-anchor="middle" font-family="sans-serif" font-size="10">100</text>
+<line x1="350.0" y1="450" x2="350.0" y2="455" stroke="black"/>
+<text x="350.0" y="468" text-anchor="middle" font-family="sans-serif" font-size="10">105</text>
+<line x1="480.0" y1="450" x2="480.0" y2="455" stroke="black"/>
+<text x="480.0" y="468" text-anchor="middle" font-family="sans-serif" font-size="10">110</text>
+<line x1="610.0" y1="450" x2="610.0" y2="455" stroke="black"/>
+<text x="610.0" y="468" text-anchor="middle" font-family="sans-serif" font-size="10">115</text>
+<line x1="740.0" y1="450" x2="740.0" y2="455" stroke="black"/>
+<text x="740.0" y="468" text-anchor="middle" font-family="sans-serif" font-size="10">120</text>
+<line x1="870.0" y1="450" x2="870.0" y2="455" stroke="black"/>
+<text x="870.0" y="468" text-anchor="middle" font-family="sans-serif" font-size="10">125</text>
+<line x1="1000.0" y1="450" x2="1000.0" y2="455" stroke="black"/>
+<text x="1000.0" y="468" text-anchor="middle" font-family="sans-serif" font-size="10">130</text>
+<line x1="85" y1="450.0" x2="90" y2="450.0" stroke="black"/>
+<text x="82" y="454.0" text-anchor="end" font-family="sans-serif" font-size="10">-0.17</text>
+<line x1="85" y1="260.0" x2="90" y2="260.0" stroke="black"/>
+<text x="82" y="264.0" text-anchor="end" font-family="sans-serif" font-size="10">0.10</text>
+<line x1="85" y1="70.0" x2="90" y2="70.0" stroke="black"/>
+<text x="82" y="74.0" text-anchor="end" font-family="sans-serif" font-size="10">0.38</text>
+<text x="18" y="260.0" transform="rotate(-90 18 260.0)" text-anchor="middle" font-family="sans-serif" font-size="12">value</text>
+<text x="545.0" y="486" text-anchor="middle" font-family="sans-serif" font-size="12">tick</text>
+<polyline fill="none" stroke="#1f77b4" stroke-width="2" points="90.0,383.0 116.0,383.0 142.0,383.0 168.0,383.0 194.0,383.0 220.0,383.0 246.0,159.8 272.0,161.0 298.0,160.6 324.0,160.6 350.0,160.6 376.0,160.6 402.0,160.6 428.0,160.6 454.0,160.6 480.0,160.6 506.0,382.4 532.0,382.6 558.0,382.9 584.0,383.0 610.0,383.0 636.0,383.0 662.0,383.0 688.0,383.0 714.0,383.0 740.0,383.0 766.0,383.0 792.0,383.0 818.0,383.0 844.0,383.0 870.0,383.0 896.0,383.0 922.0,383.0 948.0,383.0 974.0,383.0 1000.0,383.0" />
+<polyline fill="none" stroke="#ff7f0e" stroke-width="2" points="90.0,450.0 116.0,450.0 142.0,450.0 168.0,450.0 194.0,450.0 220.0,450.0 246.0,370.3 272.0,363.6 298.0,363.5 324.0,363.5 350.0,363.5 376.0,363.5 402.0,363.5 428.0,363.5 454.0,363.5 480.0,363.5 506.0,443.1 532.0,449.4 558.0,450.0 584.0,450.0 610.0,450.0 636.0,450.0 662.0,450.0 688.0,450.0 714.0,450.0 740.0,450.0 766.0,450.0 792.0,450.0 818.0,450.0 844.0,450.0 870.0,450.0 896.0,450.0 922.0,450.0 948.0,450.0 974.0,450.0 1000.0,450.0" />
+<polyline fill="none" stroke="#2ca02c" stroke-width="2" points="90.0,105.1 116.0,105.2 142.0,105.1 168.0,105.2 194.0,105.1 220.0,105.2 246.0,88.6 272.0,80.7 298.0,80.5 324.0,80.5 350.0,80.5 376.0,80.5 402.0,80.5 428.0,80.5 454.0,80.5 480.0,80.5 506.0,95.5 532.0,105.2 558.0,105.1 584.0,105.2 610.0,105.1 636.0,105.2 662.0,105.1 688.0,105.2 714.0,105.1 740.0,105.2 766.0,105.1 792.0,105.2 818.0,105.1 844.0,105.2 870.0,105.1 896.0,105.2 922.0,105.1 948.0,105.2 974.0,105.1 1000.0,105.2" />
+<polyline fill="none" stroke="#d62728" stroke-width="2" points="90.0,96.4 116.0,96.4 142.0,96.4 168.0,96.4 194.0,96.4 220.0,96.4 246.0,70.0 272.0,74.4 298.0,74.8 324.0,74.8 350.0,74.8 376.0,74.8 402.0,74.8 428.0,74.8 454.0,74.8 480.0,74.8 506.0,99.5 532.0,96.7 558.0,96.4 584.0,96.4 610.0,96.4 636.0,96.4 662.0,96.4 688.0,96.4 714.0,96.4 740.0,96.4 766.0,96.4 792.0,96.4 818.0,96.4 844.0,96.4 870.0,96.4 896.0,96.4 922.0,96.4 948.0,96.4 974.0,96.4 1000.0,96.4" />
+<polyline fill="none" stroke="#9467bd" stroke-width="2" points="90.0,325.8 116.0,325.8 142.0,325.8 168.0,325.8 194.0,325.8 220.0,325.8 246.0,321.3 272.0,323.3 298.0,323.3 324.0,323.2 350.0,323.2 376.0,323.2 402.0,323.2 428.0,323.2 454.0,323.2 480.0,323.2 506.0,323.0 532.0,325.9 558.0,325.8 584.0,325.8 610.0,325.8 636.0,325.8 662.0,325.8 688.0,325.8 714.0,325.8 740.0,325.8 766.0,325.8 792.0,325.8 818.0,325.8 844.0,325.8 870.0,325.8 896.0,325.8 922.0,325.8 948.0,325.8 974.0,325.8 1000.0,325.8" />
+<line x1="760" y1="95" x2="785" y2="95" stroke="#1f77b4" stroke-width="3"/>
+<text x="792" y="99" font-family="sans-serif" font-size="12">out0</text>
+<line x1="760" y1="113" x2="785" y2="113" stroke="#ff7f0e" stroke-width="3"/>
+<text x="792" y="117" font-family="sans-serif" font-size="12">out1</text>
+<line x1="760" y1="131" x2="785" y2="131" stroke="#2ca02c" stroke-width="3"/>
+<text x="792" y="135" font-family="sans-serif" font-size="12">out2</text>
+<line x1="760" y1="149" x2="785" y2="149" stroke="#d62728" stroke-width="3"/>
+<text x="792" y="153" font-family="sans-serif" font-size="12">out3</text>
+<line x1="760" y1="167" x2="785" y2="167" stroke="#9467bd" stroke-width="3"/>
+<text x="792" y="171" font-family="sans-serif" font-size="12">out4</text>
+</svg>
