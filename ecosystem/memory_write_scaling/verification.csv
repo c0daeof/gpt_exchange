@@ -1,0 +1,33 @@
+run_id,variant,divisor,world_seed,population_seed,horizon,check,scope,result,detail
+A_seed12345_r1,A,1,1000,12345,100k,repeat_byte_identical,A seed12345 100k r1 vs r2,OK,main.csv + all 7 diag CSVs identical
+A_seed23456_r1,A,1,1000,23456,100k,repeat_byte_identical,A seed23456 100k r1 vs r2,OK,main.csv + all 7 diag CSVs identical
+A_seed34567_r1,A,1,1000,34567,100k,repeat_byte_identical,A seed34567 100k r1 vs r2,OK,main.csv + all 7 diag CSVs identical
+B_seed12345_r1,B,8,1000,12345,100k,repeat_byte_identical,B seed12345 100k r1 vs r2,OK,main.csv + all 7 diag CSVs identical
+B_seed23456_r1,B,8,1000,23456,100k,repeat_byte_identical,B seed23456 100k r1 vs r2,OK,main.csv + all 7 diag CSVs identical
+B_seed34567_r1,B,8,1000,34567,100k,repeat_byte_identical,B seed34567 100k r1 vs r2,OK,main.csv + all 7 diag CSVs identical
+C_seed12345_r1,C,16,1000,12345,100k,repeat_byte_identical,C seed12345 100k r1 vs r2,OK,main.csv + all 7 diag CSVs identical
+C_seed23456_r1,C,16,1000,23456,100k,repeat_byte_identical,C seed23456 100k r1 vs r2,OK,main.csv + all 7 diag CSVs identical
+C_seed34567_r1,C,16,1000,34567,100k,repeat_byte_identical,C seed34567 100k r1 vs r2,OK,main.csv + all 7 diag CSVs identical
+D_seed12345_r1,D,32,1000,12345,100k,repeat_byte_identical,D seed12345 100k r1 vs r2,OK,main.csv + all 7 diag CSVs identical
+D_seed23456_r1,D,32,1000,23456,100k,repeat_byte_identical,D seed23456 100k r1 vs r2,OK,main.csv + all 7 diag CSVs identical
+D_seed34567_r1,D,32,1000,34567,100k,repeat_byte_identical,D seed34567 100k r1 vs r2,OK,main.csv + all 7 diag CSVs identical
+E_seed12345_r1,E,64,1000,12345,100k,repeat_byte_identical,E seed12345 100k r1 vs r2,OK,main.csv + all 7 diag CSVs identical
+E_seed23456_r1,E,64,1000,23456,100k,repeat_byte_identical,E seed23456 100k r1 vs r2,OK,main.csv + all 7 diag CSVs identical
+E_seed34567_r1,E,64,1000,34567,100k,repeat_byte_identical,E seed34567 100k r1 vs r2,OK,main.csv + all 7 diag CSVs identical
+C_seed12345,C,16,1000,12345,1m,repeat_byte_identical,C seed12345 1m r1 vs r2,OK,main.csv + all 7 diag CSVs identical
+C_seed23456,C,16,1000,23456,1m,repeat_byte_identical,C seed23456 1m r1 vs r2,OK,main.csv + all 7 diag CSVs identical
+C_seed34567,C,16,1000,34567,1m,repeat_byte_identical,C seed34567 1m r1 vs r2,OK,main.csv + all 7 diag CSVs identical
+D_seed12345,D,32,1000,12345,1m,repeat_byte_identical,D seed12345 1m r1 vs r2,OK,main.csv + all 7 diag CSVs identical
+D_seed23456,D,32,1000,23456,1m,repeat_byte_identical,D seed23456 1m r1 vs r2,OK,main.csv + all 7 diag CSVs identical
+D_seed34567,D,32,1000,34567,1m,repeat_byte_identical,D seed34567 1m r1 vs r2,OK,main.csv + all 7 diag CSVs identical
+A_seed12345_log0,A,1,1000,12345,100k,logging_invariant,A seed12345 100k log0 vs log1,OK,main.csv SHA aaf0a4ab7c2e14c4e6bc3e1dabcb4136f6e23e3ae57a706a5758c43be9fc06a6
+B_seed12345_log0,B,8,1000,12345,100k,logging_invariant,B seed12345 100k log0 vs log1,OK,main.csv SHA 22b2ec79458b5fe9dbeda48aac69f68ae34298b3b14a6164a135fb49bc5e9699
+C_seed12345_log0,C,16,1000,12345,100k,logging_invariant,C seed12345 100k log0 vs log1,OK,main.csv SHA 8d6f902da3fb9760b3bf2fdd57dbb9e99cd6b6f8ffba01d71141b55776e59a0d
+D_seed12345_log0,D,32,1000,12345,100k,logging_invariant,D seed12345 100k log0 vs log1,OK,main.csv SHA 4b2d286bc019653bcfe75e2640ec0dbc355f6d672d94631f941f54cb61f02a49
+E_seed12345_log0,E,64,1000,12345,100k,logging_invariant,E seed12345 100k log0 vs log1,OK,main.csv SHA 651f16c31a386ddfa1933f0554f1565187a0bcf52bca86339673f94ee9759a56
+A_seed12345_r1,A,1,1000,12345,100k,A_matches_task115_reference,A seed12345 100k,OK,main.csv SHA aaf0a4ab7c2e14c4e6bc3e1dabcb4136f6e23e3ae57a706a5758c43be9fc06a6 vs Task11.5 pilot SHA aaf0a4ab7c2e14c4e6bc3e1dabcb4136f6e23e3ae57a706a5758c43be9fc06a6
+A_seed23456_r1,A,1,1000,23456,100k,A_matches_task115_reference,A seed23456 100k,OK,main.csv SHA 1d95e11aa16bb1f15138b2fbb4bcc504ff9589a7b5df26b01b78eb10ad8fa182 vs Task11.5 pilot SHA 1d95e11aa16bb1f15138b2fbb4bcc504ff9589a7b5df26b01b78eb10ad8fa182
+A_seed34567_r1,A,1,1000,34567,100k,A_matches_task115_reference,A seed34567 100k,OK,main.csv SHA e2002182029d0dc0425ee6ead900c70bb77518876f433853adfab0102a9740e5 vs Task11.5 pilot SHA e2002182029d0dc0425ee6ead900c70bb77518876f433853adfab0102a9740e5
+A_seed12345_ref,A,1,1000,12345,1m,A_matches_task115_reference,A seed12345 1M vs Task11.5 1M reference,OK,main.csv SHA ebb39482972c60e76733f77efd2bf2ea3bd0608947515614c5fa68ee446d4e82 vs Task11.5 reference ebb39482972c60e76733f77efd2bf2ea3bd0608947515614c5fa68ee446d4e82
+ALL,ALL,0,1000,0,ALL,only_divisor_differs,A-E source,OK,"same temp source for all variants; only compile-time -DMEMORY_WRITE_DIVISOR=1/8/16/32/64 differs; memory write uses div(out[5..12], from_int(divisor)) + clamp_fixed; prev_out clamp/architecture/plasticity unchanged"
+ALL,ALL,0,1000,0,ALL,linux_ctest,existing tests,OK,existing tests 10/10 passed (404.32 s); test_memory 328/328

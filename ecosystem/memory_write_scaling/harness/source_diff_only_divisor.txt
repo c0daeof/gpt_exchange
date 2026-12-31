@@ -1,0 +1,9 @@
+All variants use identical source files; only the compile-time macro differs:
+-DMEMORY_WRITE_DIVISOR=1 (A), 8 (B), 16 (C), 32 (D), 64 (E)
+
+organism.cpp:
+for (int m = 0; m < MEMORY_CHANNELS; ++m) {
+    fixed scaled = div(out[OUT_MEMORY_BASE + m], from_int(MEMORY_WRITE_DIVISOR));
+    o.memory[m] = clamp_fixed(scaled, -FIXED_ONE, FIXED_ONE);
+}
+All other behavior (prev_out clamp, architecture, plasticity, reward, ecology, fixed.h) is unchanged from Task 11.5.
